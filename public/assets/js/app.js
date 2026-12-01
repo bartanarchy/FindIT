@@ -1664,3 +1664,146 @@
         });
     });
 })();
+
+/* Student First-Time Onboarding Guide ("How to use FindIT"). */
+(function () {
+    var modal = document.querySelector('[data-fi-guide]');
+    if (!modal) {
+        return;
+    }
+
+    var steps = Array.prototype.slice.call(modal.querySelectorAll('[data-guide-step]'));
+    var dots = Array.prototype.slice.call(modal.querySelectorAll('[data-guide-dot]'));
+    var prevBtn = modal.querySelector('[data-guide-prev]');
+    var nextBtn = modal.querySelector('[data-guide-next]');
+    var finishBtn = modal.querySelector('[data-guide-finish]');
+    var skipBtn = modal.querySelector('[data-guide-skip]');
+    var dismissBtns = modal.querySelectorAll('[data-guide-dismiss]');
+    var openBtns = document.querySelectorAll('[data-fi-guide-open]');
+
+    var total = steps.length;
+    var current = 0;
+    var markedComplete = modal.getAttribute('data-auto-open') !== '1';
+    var storageKey = 'findit_guide_seen';
+
+    function showStep(index) {
+        current = Math.max(0, Math.min(total - 1, index));
+
+        steps.forEach(function (el, i) {
+            el.hidden = i !== current;
+        });
+
+        dots.forEach(function (dot, i) {
+            dot.classList.toggle('is-active', i === current);
+            dot.setAttribute('aria-selected', i === current ? 'true' : 'false');
+        });
+
+        if (prevBtn) {
+            prevBtn.hidden = current === 0;
+        }
+        if (nextBtn) {
+            nextBtn.hidden = current === total - 1;
+        }
+        if (finishBtn) {
+            finishBtn.hidden = current !== total - 1;
+        }
+        if (skipBtn) {
+            skipBtn.hidden = current === total - 1;
+        }
+    }
+
+    function recordCompletion() {
+        try {
+            window.localStorage.setItem(storageKey, '1');
+        } catch (e) {}
+
+        if (markedComplete) {
+            return;
+        }
+        markedComplete = true;
+        modal.setAttribute('data-auto-open', '0');
+
+        var endpoint = modal.getAttribute('data-endpoint') || 'onboarding-api.php';
+        var csrf = modal.getAttribute('data-csrf') || '';
+        var body = new URLSearchParams();
+        body.set('action', 'complete');
+        body.set('csrf_token', csrf);
+
+        window.fetch(endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                'X-CSRF-Token': csrf
+            },
+            body: body.toString(),
+            credentials: 'same-origin'
+        }).catch(function () {});
+    }
+
+    function openGuide(startIndex) {
+        showStep(typeof startIndex === 'number' ? startIndex : 0);
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeGuide() {
+        modal.hidden = true;
+        document.body.style.overflow = '';
+        recordCompletion();
+    }
+
+    if (prevBtn) {
+        prevBtn.addEventListener('click', function () {
+            showStep(current - 1);
+        });
+    }
+
+    if (nextBtn) {
+        nextBtn.addEventListener('click', function () {
+            showStep(current + 1);
+        });
+    }
+
+    if (finishBtn) {
+        finishBtn.addEventListener('click', closeGuide);
+    }
+
+    if (skipBtn) {
+        skipBtn.addEventListener('click', closeGuide);
+    }
+
+    dismissBtns.forEach(function (btn) {
+        btn.addEventListener('click', closeGuide);
+    });
+
+    dots.forEach(function (dot, idx) {
+        dot.addEventListener('click', function () {
+            showStep(idx);
+        });
+    });
+
+    openBtns.forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            openGuide(0);
+        });
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (modal.hidden) {
+            return;
+        }
+        if (event.key === 'Escape') {
+            closeGuide();
+        } else if (event.key === 'ArrowRight' && current < total - 1) {
+            showStep(current + 1);
+        } else if (event.key === 'ArrowLeft' && current > 0) {
+            showStep(current - 1);
+        }
+    });
+
+    // Auto-popup once on first student visit.
+    if (modal.getAttribute('data-auto-open') === '1') {
+        openGuide(0);
+    }
+})();
