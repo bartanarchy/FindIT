@@ -1665,13 +1665,16 @@
     });
 })();
 
-/* Student First-Time Onboarding Guide ("How to use FindIT"). */
+/* Student First-Time Onboarding Guide (Spotlight Tour). */
 (function () {
     var modal = document.querySelector('[data-fi-guide]');
     if (!modal) {
         return;
     }
 
+    var card = modal.querySelector('[data-guide-card]');
+    var spotlight = modal.querySelector('[data-guide-spotlight]');
+    var arrow = modal.querySelector('[data-guide-arrow]');
     var steps = Array.prototype.slice.call(modal.querySelectorAll('[data-guide-step]'));
     var dots = Array.prototype.slice.call(modal.querySelectorAll('[data-guide-dot]'));
     var prevBtn = modal.querySelector('[data-guide-prev]');
@@ -1684,7 +1687,109 @@
     var total = steps.length;
     var current = 0;
     var markedComplete = modal.getAttribute('data-auto-open') !== '1';
-    var storageKey = 'findit_guide_seen';
+    var activeTarget = null;
+    var rafId = null;
+
+    function isVisibleElement(el) {
+        if (!el) {
+            return false;
+        }
+        var rect = el.getBoundingClientRect();
+        var style = window.getComputedStyle(el);
+        return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+    }
+
+    function findTargetForStep(stepEl) {
+        var selectorList = (stepEl.getAttribute('data-guide-target') || '').split(',');
+        for (var i = 0; i < selectorList.length; i++) {
+            var sel = selectorList[i].trim();
+            if (!sel) {
+                continue;
+            }
+            var el = document.querySelector(sel);
+            if (isVisibleElement(el)) {
+                return el;
+            }
+        }
+        return null;
+    }
+
+    function centerCard() {
+        activeTarget = null;
+        modal.classList.remove('has-spotlight');
+        if (spotlight) {
+            spotlight.hidden = true;
+        }
+        if (card) {
+            card.setAttribute('data-placement', 'center');
+            card.style.top = '';
+            card.style.left = '';
+        }
+    }
+
+    function positionTour() {
+        if (modal.hidden || !card) {
+            return;
+        }
+        if (!activeTarget || !isVisibleElement(activeTarget)) {
+            centerCard();
+            return;
+        }
+
+        var pad = 8;
+        var rect = activeTarget.getBoundingClientRect();
+        var vw = window.innerWidth;
+        var vh = window.innerHeight;
+
+        var spotTop = Math.max(4, rect.top - pad);
+        var spotLeft = Math.max(4, rect.left - pad);
+        var spotWidth = Math.min(vw - spotLeft - 4, rect.width + pad * 2);
+        var spotHeight = Math.min(vh - spotTop - 4, rect.height + pad * 2);
+
+        modal.classList.add('has-spotlight');
+        if (spotlight) {
+            spotlight.hidden = false;
+            spotlight.style.top = spotTop + 'px';
+            spotlight.style.left = spotLeft + 'px';
+            spotlight.style.width = spotWidth + 'px';
+            spotlight.style.height = spotHeight + 'px';
+        }
+
+        var cardRect = card.getBoundingClientRect();
+        var cardW = cardRect.width || Math.min(440, vw - 24);
+        var cardH = cardRect.height || 300;
+        var gap = 16;
+
+        var spaceBelow = vh - (spotTop + spotHeight);
+        var spaceAbove = spotTop;
+        var placement = (spaceBelow >= cardH + gap || spaceBelow >= spaceAbove) ? 'bottom' : 'top';
+
+        var topPos;
+        if (placement === 'bottom') {
+            topPos = Math.min(vh - cardH - 12, spotTop + spotHeight + gap);
+        } else {
+            topPos = Math.max(12, spotTop - cardH - gap);
+        }
+
+        var targetCenterX = spotLeft + spotWidth / 2;
+        var leftPos = Math.max(12, Math.min(vw - cardW - 12, targetCenterX - cardW / 2));
+
+        card.setAttribute('data-placement', placement);
+        card.style.top = topPos + 'px';
+        card.style.left = leftPos + 'px';
+
+        if (arrow) {
+            var arrowLeft = Math.max(22, Math.min(cardW - 36, targetCenterX - leftPos - 7));
+            arrow.style.left = arrowLeft + 'px';
+        }
+    }
+
+    function schedulePosition() {
+        if (rafId) {
+            window.cancelAnimationFrame(rafId);
+        }
+        rafId = window.requestAnimationFrame(positionTour);
+    }
 
     function showStep(index) {
         current = Math.max(0, Math.min(total - 1, index));
@@ -1710,13 +1815,17 @@
         if (skipBtn) {
             skipBtn.hidden = current === total - 1;
         }
+
+        activeTarget = findTargetForStep(steps[current]);
+        if (activeTarget) {
+            activeTarget.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+            window.setTimeout(positionTour, 260);
+        } else {
+            centerCard();
+        }
     }
 
     function recordCompletion() {
-        try {
-            window.localStorage.setItem(storageKey, '1');
-        } catch (e) {}
-
         if (markedComplete) {
             return;
         }
@@ -1741,14 +1850,18 @@
     }
 
     function openGuide(startIndex) {
-        showStep(typeof startIndex === 'number' ? startIndex : 0);
         modal.hidden = false;
-        document.body.style.overflow = 'hidden';
+        showStep(typeof startIndex === 'number' ? startIndex : 0);
+        positionTour();
     }
 
     function closeGuide() {
         modal.hidden = true;
-        document.body.style.overflow = '';
+        modal.classList.remove('has-spotlight');
+        if (spotlight) {
+            spotlight.hidden = true;
+        }
+        activeTarget = null;
         recordCompletion();
     }
 
@@ -1785,9 +1898,19 @@
     openBtns.forEach(function (btn) {
         btn.addEventListener('click', function (e) {
             e.preventDefault();
+            var navCollapse = document.getElementById('fiNav');
+            if (navCollapse && navCollapse.classList.contains('show') && window.bootstrap) {
+                var bsCollapse = window.bootstrap.Collapse.getInstance(navCollapse);
+                if (bsCollapse) {
+                    bsCollapse.hide();
+                }
+            }
             openGuide(0);
         });
     });
+
+    window.addEventListener('resize', schedulePosition);
+    window.addEventListener('scroll', schedulePosition, { passive: true });
 
     document.addEventListener('keydown', function (event) {
         if (modal.hidden) {
@@ -1802,7 +1925,6 @@
         }
     });
 
-    // Auto-popup once on first student visit.
     if (modal.getAttribute('data-auto-open') === '1') {
         openGuide(0);
     }
