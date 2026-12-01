@@ -3629,7 +3629,7 @@ a.fi-profile-stat:hover {
 }
 
 /* ==========================================================================
-   Student First-Time Onboarding Guide ("How to use FindIT")
+   Student First-Time Onboarding Guide (Spotlight Tour)
    ========================================================================== */
 .fi-guide-trigger {
     display: inline-flex;
@@ -3648,29 +3648,86 @@ a.fi-profile-stat:hover {
     position: fixed;
     inset: 0;
     z-index: 1090;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
 }
 
 .fi-guide-backdrop {
-    position: absolute;
+    position: fixed;
     inset: 0;
-    background: rgba(34, 40, 29, 0.62);
-    backdrop-filter: blur(3px);
+    background: rgba(34, 40, 29, 0.58);
+    transition: background-color 0.2s ease;
+}
+
+.fi-guide-modal.has-spotlight .fi-guide-backdrop {
+    background: transparent;
+}
+
+.fi-guide-spotlight {
+    position: fixed;
+    z-index: 1091;
+    border-radius: 14px;
+    border: 3px solid #E4F0B5;
+    box-shadow:
+        0 0 0 5px rgba(102, 121, 74, 0.42),
+        0 0 0 9999px rgba(34, 40, 29, 0.62);
+    pointer-events: none;
+    transition:
+        top 0.25s ease,
+        left 0.25s ease,
+        width 0.25s ease,
+        height 0.25s ease;
+    animation: fiGuidePulse 1.8s ease-in-out infinite;
+}
+
+@keyframes fiGuidePulse {
+    0%, 100% {
+        border-color: #E4F0B5;
+    }
+    50% {
+        border-color: #FFFFFF;
+    }
 }
 
 .fi-guide-card {
-    position: relative;
-    z-index: 1;
-    width: min(540px, 100%);
+    position: fixed;
+    z-index: 1092;
+    width: min(440px, calc(100vw - 24px));
     background: #FFFFFF;
     color: #3B4333;
     border: 1px solid #E2DDD0;
     border-radius: 18px;
-    box-shadow: 0 24px 60px rgba(34, 40, 29, 0.25);
-    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(34, 40, 29, 0.28);
+    transition: top 0.22s ease, left 0.22s ease;
+}
+
+.fi-guide-card[data-placement="center"] {
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.fi-guide-arrow {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    background: #F6F3EC;
+    border: 1px solid #E2DDD0;
+    transform: rotate(45deg);
+    display: none;
+}
+
+.fi-guide-card[data-placement="bottom"] .fi-guide-arrow {
+    display: block;
+    top: -8px;
+    border-right: 0;
+    border-bottom: 0;
+}
+
+.fi-guide-card[data-placement="top"] .fi-guide-arrow {
+    display: block;
+    bottom: -8px;
+    background: #FAF8F3;
+    border-left: 0;
+    border-top: 0;
 }
 
 .fi-guide-top {
@@ -3678,13 +3735,14 @@ a.fi-profile-stat:hover {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 16px 22px;
+    padding: 14px 20px;
     background: #F6F3EC;
     border-bottom: 1px solid #E6E1D4;
+    border-radius: 17px 17px 0 0;
 }
 
 .fi-guide-eyebrow {
-    font-size: 0.82rem;
+    font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -3695,8 +3753,8 @@ a.fi-profile-stat:hover {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
     border: 0;
     border-radius: 8px;
     background: transparent;
@@ -3711,23 +3769,23 @@ a.fi-profile-stat:hover {
 }
 
 .fi-guide-body {
-    padding: 24px 24px 18px;
+    padding: 20px 20px 16px;
 }
 
 .fi-guide-step-head {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 14px;
+    gap: 10px;
+    margin-bottom: 12px;
 }
 
 .fi-guide-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 46px;
-    height: 46px;
-    border-radius: 12px;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
     background: #E4F0B5;
     color: #46562D;
     flex-shrink: 0;
@@ -3739,31 +3797,31 @@ a.fi-profile-stat:hover {
     border-radius: 999px;
     background: #F1EFE8;
     color: #566839;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 600;
 }
 
 .fi-guide-title {
-    font-size: 1.22rem;
+    font-size: 1.12rem;
     font-weight: 700;
     color: #2B3224;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
 }
 
 .fi-guide-text {
-    font-size: 0.96rem;
-    line-height: 1.6;
+    font-size: 0.92rem;
+    line-height: 1.55;
     color: #4A5240;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
 }
 
 .fi-guide-tip {
-    padding: 12px 14px;
-    border-radius: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
     background: #F6F3EC;
     border-left: 3px solid #66794A;
-    font-size: 0.86rem;
-    line-height: 1.5;
+    font-size: 0.83rem;
+    line-height: 1.45;
     color: #4A5240;
 }
 
@@ -3772,21 +3830,22 @@ a.fi-profile-stat:hover {
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 12px;
-    padding: 14px 24px 18px;
+    gap: 10px;
+    padding: 12px 20px 16px;
     border-top: 1px solid #EFECE2;
     background: #FAF8F3;
+    border-radius: 0 0 17px 17px;
 }
 
 .fi-guide-dots {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 6px;
 }
 
 .fi-guide-dot {
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     padding: 0;
     border: 0;
     border-radius: 999px;
@@ -3796,7 +3855,7 @@ a.fi-profile-stat:hover {
 }
 
 .fi-guide-dot.is-active {
-    width: 24px;
+    width: 22px;
     background: #66794A;
 }
 
@@ -3819,13 +3878,13 @@ a.fi-profile-stat:hover {
 
 @media (max-width: 575.98px) {
     .fi-guide-body {
-        padding: 18px 18px 14px;
+        padding: 16px 16px 12px;
     }
 
     .fi-guide-foot {
         flex-direction: column;
         align-items: stretch;
-        padding: 12px 18px 16px;
+        padding: 12px 16px 14px;
     }
 
     .fi-guide-dots {

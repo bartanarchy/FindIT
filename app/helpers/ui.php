@@ -129,7 +129,7 @@ function fiPublicNav(?array $user, string $active = ''): void
 }
 
 /**
- * Renders the 5-step "How to use FindIT" onboarding guide modal for signed-in students.
+ * Renders the 5-step "How to use FindIT" spotlight onboarding tour for signed-in students.
  * Auto-opens only if onboarding_completed_at is still NULL for this student.
  */
 function fiStudentGuideModal(?array $user): string
@@ -152,7 +152,6 @@ function fiStudentGuideModal(?array $user): string
                 $_SESSION['user']['onboarding_completed'] = true;
             }
         } catch (Throwable $e) {
-            // If the migration hasn't been run yet, don't crash the page; fall back to session.
             error_log('[FindIT] Onboarding status check failed: ' . $e->getMessage());
         }
     }
@@ -166,36 +165,41 @@ function fiStudentGuideModal(?array $user): string
             'icon' => 'package',
             'badge' => 'Step 1 of 5 · Browse & Search',
             'title' => 'Find lost items on the campus dashboard',
-            'text' => 'Use the Home page to search reported items by name, category, or discovery location, or filter by category to quickly spot your belongings.',
+            'text' => 'Use this search and category filter bar to look up reported items by name, category, or discovery location.',
             'tip' => 'Distinctive details are kept hidden from public cards so only the true owner can verify them.',
+            'target' => '.fi-toolbar--standalone, #found-items-heading',
         ],
         [
             'icon' => 'shield-check',
             'badge' => 'Step 2 of 5 · Item Details & Claim',
             'title' => 'Inspect item details and submit a claim',
-            'text' => 'Click "View details" on any item card to check where and when it was found. If it belongs to you, press "Claim this item" and describe its specific characteristics.',
+            'text' => 'Click "View details" on any item card to check where and when it was found, then press "Claim this item" if it belongs to you.',
             'tip' => 'You can submit one claim per item. Remember to verify your campus email on your Profile page first.',
+            'target' => '.fi-item-grid .fi-item-card .btn-primary, .fi-item-grid .btn-primary, .fi-item-grid, .fi-empty-boxed',
         ],
         [
             'icon' => 'inbox',
             'badge' => 'Step 3 of 5 · Report Found Items',
             'title' => 'Help others by reporting items you find',
-            'text' => 'Found something on campus? Open "Report found item" to share its category, location, date, optional photo, and private verification details.',
+            'text' => 'Found something on campus? Click "Report found item" to share its category, location, date, optional photo, and private verification details.',
             'tip' => 'If you do not want to carry the item, you can hand it over to the Administration Office for safekeeping.',
+            'target' => '.fi-hero-actions a[href="report-item.php"], #fiNav a[href="report-item.php"]',
         ],
         [
             'icon' => 'clock',
             'badge' => 'Step 4 of 5 · Track Claims & Pickup QR',
             'title' => 'Track approval and get your Pickup QR Code',
-            'text' => 'Visit "My claims" anytime to see whether your claim is Pending Verification, Approved, or Rejected.',
+            'text' => 'Open "My claims" anytime to see whether your claim is Pending Verification, Approved, or Rejected.',
             'tip' => 'Once approved, your unique Pickup Code, pickup location, and downloadable QR Code appear right on that page.',
+            'target' => '.fi-hero-actions a[href="my-claims.php"], #fiNav a[href="my-claims.php"]',
         ],
         [
             'icon' => 'bell',
             'badge' => 'Step 5 of 5 · Notifications & Profile',
             'title' => 'Stay updated and personalize your account',
-            'text' => 'Click the notification bell in the top bar for instant claim updates, and open your Profile to verify your campus email, upload a photo, or change your password.',
-            'tip' => 'You can reopen this guide anytime by clicking "Guide" in the top navigation bar.',
+            'text' => 'Click the notification bell here for instant claim updates, open your Profile to verify your email or upload a photo, or click "Guide" anytime.',
+            'tip' => 'You can reopen this interactive tour anytime from "Guide" in the top navigation bar.',
+            'target' => '[data-bell-button], .fi-nav-profile',
         ],
     ];
 
@@ -208,9 +212,10 @@ function fiStudentGuideModal(?array $user): string
         $activeAttr = $idx === 0 ? '' : ' hidden';
         $dotClass = 'fi-guide-dot' . ($idx === 0 ? ' is-active' : '');
 
-        $slidesHtml .= '<div class="fi-guide-step" data-guide-step="' . $idx . '"' . $activeAttr . '>'
+        $slidesHtml .= '<div class="fi-guide-step" data-guide-step="' . $idx . '"'
+            . ' data-guide-target="' . fiE($s['target']) . '"' . $activeAttr . '>'
             . '<div class="fi-guide-step-head">'
-            . '<span class="fi-guide-icon" aria-hidden="true">' . fiIcon($s['icon'], 24) . '</span>'
+            . '<span class="fi-guide-icon" aria-hidden="true">' . fiIcon($s['icon'], 22) . '</span>'
             . '<span class="fi-guide-badge">' . fiE($s['badge']) . '</span>'
             . '</div>'
             . '<h3 class="fi-guide-title">' . fiE($s['title']) . '</h3>'
@@ -230,7 +235,9 @@ function fiStudentGuideModal(?array $user): string
         . ' data-endpoint="onboarding-api.php"'
         . ' data-csrf="' . fiE($csrf) . '" hidden>'
         . '<div class="fi-guide-backdrop" data-guide-dismiss></div>'
-        . '<div class="fi-guide-card">'
+        . '<div class="fi-guide-spotlight" data-guide-spotlight hidden></div>'
+        . '<div class="fi-guide-card" data-guide-card data-placement="center">'
+        . '<div class="fi-guide-arrow" data-guide-arrow aria-hidden="true"></div>'
         . '<div class="fi-guide-top">'
         . '<span class="fi-guide-eyebrow" id="fiGuideHeading">Welcome to FindIT &middot; Quick Guide</span>'
         . '<button type="button" class="fi-guide-close" data-guide-dismiss aria-label="Close guide">'
