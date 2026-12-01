@@ -36,3 +36,6 @@ function requireVerifiedStudent(PDO $pdo): void
     header('Location: ' . appBasePath() . '/public/profile.php#verify');
     exit;
 }
+
+
+// testingg
