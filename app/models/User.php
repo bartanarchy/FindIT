@@ -166,29 +166,52 @@ class User
         ];
     }
 
+    private function ensureOnboardingColumn(): void
+    {
+        $this->pdo->exec(
+            'ALTER TABLE public."User" ADD COLUMN IF NOT EXISTS onboarding_completed_at TIMESTAMPTZ NULL'
+        );
+    }
+
     public function hasCompletedOnboarding(int $userId): bool
     {
-        $stmt = $this->pdo->prepare(
-            'SELECT onboarding_completed_at
-             FROM public."User"
-             WHERE id_user = :id_user AND role_user = \'student\'
-             LIMIT 1'
-        );
-        $stmt->execute(['id_user' => $userId]);
-        $val = $stmt->fetchColumn();
+        try {
+            $stmt = $this->pdo->prepare(
+                'SELECT onboarding_completed_at
+                 FROM public."User"
+                 WHERE id_user = :id_user AND role_user = \'student\'
+                 LIMIT 1'
+            );
+            $stmt->execute(['id_user' => $userId]);
+            $val = $stmt->fetchColumn();
 
-        return $val !== false && $val !== null;
+            return $val !== false && $val !== null;
+        } catch (PDOException $e) {
+            if ($e->getCode() === '42703') {
+                $this->ensureOnboardingColumn();
+                return false;
+            }
+            throw $e;
+        }
     }
 
     public function markOnboardingCompleted(int $userId): bool
     {
-        $stmt = $this->pdo->prepare(
-            'UPDATE public."User"
-             SET onboarding_completed_at = COALESCE(onboarding_completed_at, NOW())
-             WHERE id_user = :id_user AND role_user = \'student\''
-        );
-        $stmt->execute(['id_user' => $userId]);
+        try {
+            $stmt = $this->pdo->prepare(
+                'UPDATE public."User"
+                 SET onboarding_completed_at = COALESCE(onboarding_completed_at, NOW())
+                 WHERE id_user = :id_user AND role_user = \'student\''
+            );
+            $stmt->execute(['id_user' => $userId]);
 
-        return $stmt->rowCount() === 1;
+            return $stmt->rowCount() === 1;
+        } catch (PDOException $e) {
+            if ($e->getCode() === '42703') {
+                $this->ensureOnboardingColumn();
+                return $this->markOnboardingCompleted($userId);
+            }
+            throw $e;
+        }
     }
 }
