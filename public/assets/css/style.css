@@ -3627,3 +3627,213 @@ a.fi-profile-stat:hover {
 .form-control[type="file"]:hover::file-selector-button {
     background-color: var(--fi-lime-soft);
 }
+
+/* ==========================================================================
+   Student First-Time Onboarding Guide ("How to use FindIT")
+   ========================================================================== */
+.fi-guide-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+.fi-guide-modal[hidden] {
+    display: none;
+}
+
+.fi-guide-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1090;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.fi-guide-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(34, 40, 29, 0.62);
+    backdrop-filter: blur(3px);
+}
+
+.fi-guide-card {
+    position: relative;
+    z-index: 1;
+    width: min(540px, 100%);
+    background: #FFFFFF;
+    color: #3B4333;
+    border: 1px solid #E2DDD0;
+    border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(34, 40, 29, 0.25);
+    overflow: hidden;
+}
+
+.fi-guide-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 22px;
+    background: #F6F3EC;
+    border-bottom: 1px solid #E6E1D4;
+}
+
+.fi-guide-eyebrow {
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #566839;
+}
+
+.fi-guide-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #5B6352;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.fi-guide-close:hover {
+    background: #E8E3D5;
+    color: #2B3224;
+}
+
+.fi-guide-body {
+    padding: 24px 24px 18px;
+}
+
+.fi-guide-step-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.fi-guide-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: #E4F0B5;
+    color: #46562D;
+    flex-shrink: 0;
+}
+
+.fi-guide-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #F1EFE8;
+    color: #566839;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.fi-guide-title {
+    font-size: 1.22rem;
+    font-weight: 700;
+    color: #2B3224;
+    margin-bottom: 10px;
+}
+
+.fi-guide-text {
+    font-size: 0.96rem;
+    line-height: 1.6;
+    color: #4A5240;
+    margin-bottom: 16px;
+}
+
+.fi-guide-tip {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #F6F3EC;
+    border-left: 3px solid #66794A;
+    font-size: 0.86rem;
+    line-height: 1.5;
+    color: #4A5240;
+}
+
+.fi-guide-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 24px 18px;
+    border-top: 1px solid #EFECE2;
+    background: #FAF8F3;
+}
+
+.fi-guide-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.fi-guide-dot {
+    width: 9px;
+    height: 9px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: #D5CFC0;
+    cursor: pointer;
+    transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.fi-guide-dot.is-active {
+    width: 24px;
+    background: #66794A;
+}
+
+.fi-guide-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.fi-guide-skip {
+    color: #6B7262;
+    text-decoration: none;
+}
+
+.fi-guide-skip:hover {
+    color: #3B4333;
+    text-decoration: underline;
+}
+
+@media (max-width: 575.98px) {
+    .fi-guide-body {
+        padding: 18px 18px 14px;
+    }
+
+    .fi-guide-foot {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 12px 18px 16px;
+    }
+
+    .fi-guide-dots {
+        justify-content: center;
+    }
+
+    .fi-guide-actions {
+        justify-content: space-between;
+        margin-left: 0;
+    }
+}
