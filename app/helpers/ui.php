@@ -64,7 +64,7 @@ function fiHead(string $title, string $assetBase = 'assets', string $bodyClass =
     echo '    <meta name="viewport" content="width=device-width, initial-scale=1">' . "\n";
     echo '    <meta name="theme-color" content="#F6F3EC">' . "\n";
     echo '    <title>' . fiE($title) . '</title>' . "\n";
-     // Browser tab icon. $assetBase keeps the path correct for both public and admin pages.
+    // Browser tab icon. $assetBase keeps the path correct for both public and admin pages.
     // The "?v=1" part forces browsers to reload the icon; raise the number when the logo changes.
     echo '    <link rel="icon" href="' . fiE($assetBase) . '/images/favicon.ico?v=1" sizes="48x48">' . "\n";
     echo '    <link rel="icon" href="' . fiE($assetBase) . '/images/favicon.svg?v=1" type="image/svg+xml">' . "\n";
@@ -102,6 +102,9 @@ function fiPublicNav(?array $user, string $active = ''): void
     if ($role === 'student') {
         echo $link('report-item.php', 'Report found item', 'report', $active) . "\n";
         echo $link('my-claims.php', 'My claims', 'claims', $active) . "\n";
+        echo '<li class="nav-item">'
+            . '<button type="button" class="nav-link fi-guide-trigger" data-fi-guide-open aria-label="Open website guide">'
+            . fiIcon('info', 16) . '<span>Guide</span></button></li>' . "\n";
         echo '<li class="nav-item"><a class="fi-nav-profile' . ($active === 'profile' ? ' active' : '') . '" href="profile.php"'
             . ($active === 'profile' ? ' aria-current="page"' : '') . '>'
             . fiNavAvatar($user)
@@ -119,7 +122,134 @@ function fiPublicNav(?array $user, string $active = ''): void
     echo '</div>' . "\n";
     echo '</nav>' . "\n";
     echo '</header>' . "\n";
+
+    if ($role === 'student') {
+        echo fiStudentGuideModal($user) . "\n";
+    }
 }
+
+/**
+ * Renders the 5-step "How to use FindIT" onboarding guide modal for signed-in students.
+ * Auto-opens only if onboarding_completed_at is still NULL for this student.
+ */
+function fiStudentGuideModal(?array $user): string
+{
+    global $pdo;
+
+    $studentId = (int) ($user['id'] ?? 0);
+    if ($studentId < 1) {
+        return '';
+    }
+
+    $completed = !empty($_SESSION['user']['onboarding_completed']);
+
+    if (!$completed && isset($pdo)) {
+        try {
+            require_once dirname(__DIR__) . '/models/User.php';
+            $userModel = new User($pdo);
+            $completed = $userModel->hasCompletedOnboarding($studentId);
+            if ($completed) {
+                $_SESSION['user']['onboarding_completed'] = true;
+            }
+        } catch (Throwable $e) {
+            // If the migration hasn't been run yet, don't crash the page; fall back to session.
+            error_log('[FindIT] Onboarding status check failed: ' . $e->getMessage());
+        }
+    }
+
+    require_once __DIR__ . '/csrf.php';
+    $csrf = generateCsrfToken();
+    $autoOpen = $completed ? '0' : '1';
+
+    $steps = [
+        [
+            'icon' => 'package',
+            'badge' => 'Step 1 of 5 · Browse & Search',
+            'title' => 'Find lost items on the campus dashboard',
+            'text' => 'Use the Home page to search reported items by name, category, or discovery location, or filter by category to quickly spot your belongings.',
+            'tip' => 'Distinctive details are kept hidden from public cards so only the true owner can verify them.',
+        ],
+        [
+            'icon' => 'shield-check',
+            'badge' => 'Step 2 of 5 · Item Details & Claim',
+            'title' => 'Inspect item details and submit a claim',
+            'text' => 'Click "View details" on any item card to check where and when it was found. If it belongs to you, press "Claim this item" and describe its specific characteristics.',
+            'tip' => 'You can submit one claim per item. Remember to verify your campus email on your Profile page first.',
+        ],
+        [
+            'icon' => 'inbox',
+            'badge' => 'Step 3 of 5 · Report Found Items',
+            'title' => 'Help others by reporting items you find',
+            'text' => 'Found something on campus? Open "Report found item" to share its category, location, date, optional photo, and private verification details.',
+            'tip' => 'If you do not want to carry the item, you can hand it over to the Administration Office for safekeeping.',
+        ],
+        [
+            'icon' => 'clock',
+            'badge' => 'Step 4 of 5 · Track Claims & Pickup QR',
+            'title' => 'Track approval and get your Pickup QR Code',
+            'text' => 'Visit "My claims" anytime to see whether your claim is Pending Verification, Approved, or Rejected.',
+            'tip' => 'Once approved, your unique Pickup Code, pickup location, and downloadable QR Code appear right on that page.',
+        ],
+        [
+            'icon' => 'bell',
+            'badge' => 'Step 5 of 5 · Notifications & Profile',
+            'title' => 'Stay updated and personalize your account',
+            'text' => 'Click the notification bell in the top bar for instant claim updates, and open your Profile to verify your campus email, upload a photo, or change your password.',
+            'tip' => 'You can reopen this guide anytime by clicking "Guide" in the top navigation bar.',
+        ],
+    ];
+
+    $total = count($steps);
+    $slidesHtml = '';
+    $dotsHtml = '';
+
+    foreach ($steps as $idx => $s) {
+        $num = $idx + 1;
+        $activeAttr = $idx === 0 ? '' : ' hidden';
+        $dotClass = 'fi-guide-dot' . ($idx === 0 ? ' is-active' : '');
+
+        $slidesHtml .= '<div class="fi-guide-step" data-guide-step="' . $idx . '"' . $activeAttr . '>'
+            . '<div class="fi-guide-step-head">'
+            . '<span class="fi-guide-icon" aria-hidden="true">' . fiIcon($s['icon'], 24) . '</span>'
+            . '<span class="fi-guide-badge">' . fiE($s['badge']) . '</span>'
+            . '</div>'
+            . '<h3 class="fi-guide-title">' . fiE($s['title']) . '</h3>'
+            . '<p class="fi-guide-text">' . fiE($s['text']) . '</p>'
+            . '<div class="fi-guide-tip">'
+            . '<strong>Tip:</strong> ' . fiE($s['tip'])
+            . '</div>'
+            . '</div>';
+
+        $dotsHtml .= '<button type="button" class="' . $dotClass . '" data-guide-dot="' . $idx . '"'
+            . ' aria-label="Go to step ' . $num . ' of ' . $total . '"></button>';
+    }
+
+    return '<div class="fi-guide-modal" id="fiGuideModal" role="dialog" aria-modal="true"'
+        . ' aria-labelledby="fiGuideHeading" data-fi-guide'
+        . ' data-auto-open="' . $autoOpen . '"'
+        . ' data-endpoint="onboarding-api.php"'
+        . ' data-csrf="' . fiE($csrf) . '" hidden>'
+        . '<div class="fi-guide-backdrop" data-guide-dismiss></div>'
+        . '<div class="fi-guide-card">'
+        . '<div class="fi-guide-top">'
+        . '<span class="fi-guide-eyebrow" id="fiGuideHeading">Welcome to FindIT &middot; Quick Guide</span>'
+        . '<button type="button" class="fi-guide-close" data-guide-dismiss aria-label="Close guide">'
+        . fiIcon('x', 18) . '</button>'
+        . '</div>'
+        . '<div class="fi-guide-body">' . $slidesHtml . '</div>'
+        . '<div class="fi-guide-foot">'
+        . '<div class="fi-guide-dots" role="tablist" aria-label="Guide steps">' . $dotsHtml . '</div>'
+        . '<div class="fi-guide-actions">'
+        . '<button type="button" class="btn btn-link btn-sm fi-guide-skip" data-guide-skip>Skip guide</button>'
+        . '<button type="button" class="btn btn-outline-secondary btn-sm" data-guide-prev hidden>Back</button>'
+        . '<button type="button" class="btn btn-primary btn-sm" data-guide-next>Next</button>'
+        . '<button type="button" class="btn btn-primary btn-sm" data-guide-finish hidden>Got it, let\'s start</button>'
+        . '</div>'
+        . '</div>'
+        . '</div>'
+        . '</div>';
+}
+
 /** Small round profile picture for the navbar. Falls back to the default icon if anything fails. */
 function fiNavAvatar(?array $user): string
 {
