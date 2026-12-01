@@ -102,9 +102,6 @@ function fiPublicNav(?array $user, string $active = ''): void
     if ($role === 'student') {
         echo $link('report-item.php', 'Report found item', 'report', $active) . "\n";
         echo $link('my-claims.php', 'My claims', 'claims', $active) . "\n";
-        echo '<li class="nav-item">'
-            . '<button type="button" class="nav-link fi-guide-trigger" data-fi-guide-open aria-label="Open website guide">'
-            . fiIcon('info', 16) . '<span>Guide</span></button></li>' . "\n";
         echo '<li class="nav-item"><a class="fi-nav-profile' . ($active === 'profile' ? ' active' : '') . '" href="profile.php"'
             . ($active === 'profile' ? ' aria-current="page"' : '') . '>'
             . fiNavAvatar($user)
@@ -124,13 +121,13 @@ function fiPublicNav(?array $user, string $active = ''): void
     echo '</header>' . "\n";
 
     if ($role === 'student') {
-        echo fiStudentGuideModal($user) . "\n";
+        echo fiStudentGuideModal($user);
     }
 }
 
 /**
- * Renders the 5-step "How to use FindIT" spotlight onboarding tour for signed-in students.
- * Auto-opens only if onboarding_completed_at is still NULL for this student.
+ * Renders the 5-step "How to use FindIT" spotlight onboarding tour ONLY ONCE
+ * for signed-in students whose onboarding_completed_at is still NULL.
  */
 function fiStudentGuideModal(?array $user): string
 {
@@ -156,9 +153,13 @@ function fiStudentGuideModal(?array $user): string
         }
     }
 
+    // Once completed or dismissed, do not render the guide at all.
+    if ($completed) {
+        return '';
+    }
+
     require_once __DIR__ . '/csrf.php';
     $csrf = generateCsrfToken();
-    $autoOpen = $completed ? '0' : '1';
 
     $steps = [
         [
@@ -197,8 +198,8 @@ function fiStudentGuideModal(?array $user): string
             'icon' => 'bell',
             'badge' => 'Step 5 of 5 · Notifications & Profile',
             'title' => 'Stay updated and personalize your account',
-            'text' => 'Click the notification bell here for instant claim updates, open your Profile to verify your email or upload a photo, or click "Guide" anytime.',
-            'tip' => 'You can reopen this interactive tour anytime from "Guide" in the top navigation bar.',
+            'text' => 'Click the notification bell here for instant claim updates, and open your Profile to verify your campus email, upload a photo, or change your password.',
+            'tip' => 'Verify your campus email in Profile so you can report found items and submit claims right away.',
             'target' => '[data-bell-button], .fi-nav-profile',
         ],
     ];
@@ -231,7 +232,7 @@ function fiStudentGuideModal(?array $user): string
 
     return '<div class="fi-guide-modal" id="fiGuideModal" role="dialog" aria-modal="true"'
         . ' aria-labelledby="fiGuideHeading" data-fi-guide'
-        . ' data-auto-open="' . $autoOpen . '"'
+        . ' data-auto-open="1"'
         . ' data-endpoint="onboarding-api.php"'
         . ' data-csrf="' . fiE($csrf) . '" hidden>'
         . '<div class="fi-guide-backdrop" data-guide-dismiss></div>'
@@ -254,7 +255,7 @@ function fiStudentGuideModal(?array $user): string
         . '</div>'
         . '</div>'
         . '</div>'
-        . '</div>';
+        . '</div>' . "\n";
 }
 
 /** Small round profile picture for the navbar. Falls back to the default icon if anything fails. */
