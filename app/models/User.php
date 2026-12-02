@@ -115,6 +115,23 @@ class User
         return $stmt->fetchColumn() !== false;
     }
 
+
+    public function getPasswordHashById(int $userId): ?string
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT password_user
+         FROM public."User"
+         WHERE id_user = :id_user
+         LIMIT 1'
+        );
+
+        $stmt->execute(['id_user' => $userId]);
+
+        $passwordHash = $stmt->fetchColumn();
+
+        return $passwordHash !== false ? (string) $passwordHash : null;
+    }
+
     public function updatePassword(int $userId, string $passwordHash): bool
     {
         $stmt = $this->pdo->prepare(
