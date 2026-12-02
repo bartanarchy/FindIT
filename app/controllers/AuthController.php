@@ -33,6 +33,12 @@ class AuthController
         $name = trim($data['name'] ?? '');
         $email = normalizeCampusEmail($data['email'] ?? '');
         $phone = trim($data['phone'] ?? '');
+        if (!preg_match('/\A[0-9]{10,15}\z/', $phone)) {
+            return [
+                'success' => false,
+                'message' => 'Please enter a valid phone number using 10 to 15 digits.',
+            ];
+        }
         $studentId = trim($data['student_id'] ?? '');
         $password = $data['password'] ?? '';
         $confirmPassword = $data['confirm_password'] ?? '';
@@ -61,7 +67,7 @@ class AuthController
             ];
         }
         $emailNim = campusEmailNim($email);
-        
+
         if (
             !preg_match('/\A[0-9]{12}\z/', $studentId) ||
             $emailNim === null ||
@@ -72,7 +78,7 @@ class AuthController
                 'message' => 'Your student ID must be 12 digits and match the NIM in your campus email.',
             ];
         }
-        
+
 
         // we only accept valid email addresses and reasonable input lengths.
         if (
@@ -374,6 +380,22 @@ class AuthController
                 ];
             }
 
+            $userId = (int) $resetRow['id_user'];
+            $oldPasswordHash = $this->userModel->getPasswordHashById($userId);
+
+            if ($oldPasswordHash === null) {
+                return [
+                    'success' => false,
+                    'message' => 'Could not find your account. Please try again.',
+                ];
+            }
+
+            if (password_verify($password, $oldPasswordHash)) {
+                return [
+                    'success' => false,
+                    'message' => 'Your new password must be different from your previous password.',
+                ];
+            }
             $this->pdo->beginTransaction();
 
             if (!$this->passwordResetModel->markUsed((int) $resetRow['id_reset'])) {
