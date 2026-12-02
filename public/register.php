@@ -148,10 +148,12 @@ fiPublicNav(null, 'register');
                         class="form-control"
                         id="phone"
                         name="phone"
+                        inputmode="numeric"
                         maxlength="15"
                         value="<?= fiE($formData['phone']) ?>"
                         placeholder="08xxxxxxxxxx"
                         autocomplete="tel"
+                        oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                         required>
                     <div class="invalid-feedback">Please enter your phone number.</div>
                 </div>
