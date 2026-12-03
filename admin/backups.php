@@ -20,9 +20,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? 'backup') === 
             if ($status === 'BUSY') {
                 fiFlash('warning', 'Another backup or restore is running. Try again in a moment.');
             } elseif ($status === 'SUCCESS') {
-                fiFlash('success', 'Backup finished: stored on this computer and on the remote copy.');
+                fiFlash('success', 'Backup finished: the file is stored in Supabase Storage and the run is saved in Supabase.');
             } elseif ($status === 'PARTIAL_SUCCESS') {
-                fiFlash('warning', 'Backup saved on this computer, but the remote copy is not complete. See the history below.');
+                fiFlash('warning', 'The backup was made, but the copy in Supabase Storage is not complete. See the history below.');
             } else {
                 fiFlash('danger', 'The backup failed. See the history below for the reason.');
             }
@@ -225,13 +225,21 @@ fiAdminNav('backups');
                             <tr>
                                 <td data-label="File"><span class="fi-cell-name"><?= fiE($c['kind'] . '/' . $c['name']) ?></span><?php if (($c['type'] ?? '') === 'pre-restore'): ?><br><small class="text-muted">Safety copy made automatically before a restore</small><?php endif; ?></td>
                                 <td data-label="Time"><?= fiWhen(date('c', (int) $c['mtime'])) ?></td>
-                                <td data-label="Where"><?= $c['source'] === 'remote' ? 'Remote only' : 'This computer' ?></td>
+                                <td data-label="Where"><?= $c['source'] === 'remote' ? 'Supabase Storage' : 'This computer (old copy)' ?></td>
                                 <td data-label="Size"><?= fiBytes($c['size']) ?></td>
                                 <td data-label="Validation"><?php fiBackupBadge($c['validation']); ?></td>
                                 <td data-label="Action">
                                     <?php if ($webEnabled): ?>
                                         <a class="btn btn-sm btn-outline-secondary" href="backups.php?restore=1&<?= fiE(http_build_query(['kind' => $c['kind'], 'name' => $c['name'], 'source' => $c['source']])) ?>">Restore</a>
                                     <?php else: ?>–<?php endif; ?>
+                                    <?php if ($c['source'] === 'remote'): ?>
+                                        <form method="post" action="backup-download.php" class="d-inline">
+                                            <input type="hidden" name="csrf_token" value="<?= fiE(generateCsrfToken()) ?>">
+                                            <input type="hidden" name="kind" value="<?= fiE($c['kind']) ?>">
+                                            <input type="hidden" name="name" value="<?= fiE($c['name']) ?>">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="Download this backup file to your computer">Download</button>
+                                        </form>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -239,6 +247,25 @@ fiAdminNav('backups');
                     </table>
                 </div></div>
             <?php endif; ?>
+        </section>
+
+        <section id="export" aria-labelledby="export-heading">
+            <div class="fi-section-head"><div><p class="fi-eyebrow mb-1">Manual extra</p><h2 id="export-heading">Extract data to this computer</h2></div></div>
+            <div class="fi-table-panel p-3">
+                <p class="small text-muted">Backups live only in Supabase. When you need a copy on your own computer, download a backup file with the <strong>Download</strong> button above, or export the readable history of item reports and claims here (CSV, opens in Excel).</p>
+                <form method="get" action="export.php" class="row g-2 align-items-end">
+                    <div class="col-12 col-md-3">
+                        <label class="form-label" for="exp-type">Data</label>
+                        <select class="form-select" id="exp-type" name="type">
+                            <option value="items">Item reports</option>
+                            <option value="claims">Claims</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-3"><label class="form-label" for="exp-from">From</label><input class="form-control" type="date" id="exp-from" name="from"></div>
+                    <div class="col-6 col-md-3"><label class="form-label" for="exp-to">Until</label><input class="form-control" type="date" id="exp-to" name="to"></div>
+                    <div class="col-12 col-md-3"><button type="submit" class="btn btn-primary w-100">Export CSV</button></div>
+                </form>
+            </div>
         </section>
 
         <section id="history" aria-labelledby="history-heading">
