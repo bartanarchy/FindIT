@@ -5,6 +5,7 @@
 
 require_once __DIR__ . '/BackupConfig.php';
 require_once __DIR__ . '/ProcessRunner.php';
+require_once __DIR__ . '/BackupDb.php';
 require_once __DIR__ . '/BackupStore.php';
 require_once __DIR__ . '/OperationLock.php';
 require_once __DIR__ . '/RemoteStorage.php';
