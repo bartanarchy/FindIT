@@ -9,7 +9,7 @@
 final class BackupConfig
 {
     /** Folders inside the backup directory that the system may create. */
-    private const SUBDIRS = ['daily', 'logs', 'logs/runs', 'logs/restores', 'tmp'];
+    private const SUBDIRS = ['daily', 'logs', 'outbox', 'tmp'];
 
     private static ?array $env = null;
     private static array $toolCache = [];
