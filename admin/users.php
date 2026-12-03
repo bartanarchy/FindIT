@@ -20,7 +20,7 @@ try {
     $page = min($page, $pages);
 
     $stmt = $pdo->prepare('
-        SELECT id_user, name_user, id_nim, email_kampus, role_user, created_at
+        SELECT id_user, name_user, id_nim, email_kampus, role_user, email_verified_at, created_at
         FROM public."User"
         ORDER BY id_user ASC
         LIMIT :limit OFFSET :offset
@@ -73,7 +73,8 @@ fiAdminNav('users');
                                     <th scope="col">Name</th>
                                     <th scope="col">NIM</th>
                                     <th scope="col">Email</th>
-                                    <th scope="col">Status</th>
+                                    <th scope="col">Role</th>
+                                    <th scope="col">Verification</th>
                                     <th scope="col">Registered</th>
                                 </tr>
                             </thead>
@@ -84,7 +85,8 @@ fiAdminNav('users');
                                         <td data-label="Name"><span class="fi-cell-name"><?= fiE((string) $u['name_user']) ?></span></td>
                                         <td data-label="NIM"><?= fiOr((string) ($u['id_nim'] ?? ''), '–') ?></td>
                                         <td data-label="Email"><?= fiE((string) $u['email_kampus']) ?></td>
-                                        <td data-label="Status"><?php fiBadge((string) $u['role_user'], 'Unknown'); ?></td>
+                                        <td data-label="Role"><?php fiBadge((string) $u['role_user'], 'Unknown'); ?></td>
+                                        <td data-label="Verification"><?php fiVerifiedBadge((string) $u['role_user'], $u['email_verified_at'] ?? null); ?></td>
                                         <td data-label="Registered"><?= fiDate((string) ($u['created_at'] ?? '')) ?></td>
                                     </tr>
                                 <?php endforeach; ?>
