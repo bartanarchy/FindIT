@@ -86,38 +86,39 @@ final class RestoreManager
     // ======================================================================
 
     /**
-     * Local backup files, plus files that exist only on the remote copy.
+     * Backups that can be restored. With a remote copy configured (Supabase Storage) the list is
+     * exactly what is in the bucket, enriched with the run record from the Supabase database
+     * (validation, type, checksum). Without a remote, local files are listed as before.
      *
      * @return array<int,array<string,mixed>>
      */
     public static function candidates(bool $includeRemote = true): array
     {
-        $items = [];
-        foreach (BackupManager::listLocalBackups() as $file) {
-            $file['source'] = 'local';
-            $items[] = $file;
+        $byFile = [];
+        foreach (BackupStore::listRuns(500) as $run) {
+            if (!empty($run['file']) && !isset($byFile[$run['file']])) {
+                $byFile[$run['file']] = $run;
+            }
         }
+
+        $items = [];
 
         if ($includeRemote && RemoteFactory::isConfigured()) {
             try {
                 $driver = RemoteFactory::create();
-                $have = array_map(static fn($f) => $f['kind'] . '/' . $f['name'], $items);
-
                 foreach (['daily'] as $kind) {
                     foreach ($driver->listFiles($kind) as $remoteFile) {
-                        if (in_array($kind . '/' . $remoteFile['name'], $have, true)) {
-                            continue;
-                        }
+                        $run = $byFile[$kind . '/' . $remoteFile['name']] ?? null;
                         $items[] = [
                             'kind' => $kind,
                             'name' => $remoteFile['name'],
-                            'size' => $remoteFile['size'],
-                            'mtime' => $remoteFile['mtime'],
+                            'size' => $remoteFile['size'] ?: (int) ($run['size'] ?? 0),
+                            'mtime' => $remoteFile['mtime'] ?: (int) strtotime((string) ($run['finished_at'] ?? 'now')),
                             'has_checksum' => true,
-                            'type' => $kind,
-                            'validation' => 'NOT_RUN',
+                            'type' => $run['type'] ?? $kind,
+                            'validation' => $run['validation']['status'] ?? 'NOT_RUN',
                             'remote' => 'SUCCESS',
-                            'run_id' => null,
+                            'run_id' => $run['id'] ?? null,
                             'source' => 'remote',
                         ];
                     }
@@ -125,6 +126,16 @@ final class RestoreManager
             } catch (Throwable $e) {
                 BackupStore::log('restore', 'warning', 'remote_list_failed', ['detail' => ProcessRunner::redact($e->getMessage(), BackupManager::secrets())]);
             }
+        }
+
+        // Files that still sit on this computer (older backups, or BACKUP_KEEP_LOCAL=true).
+        $have = array_map(static fn($f) => $f['kind'] . '/' . $f['name'], $items);
+        foreach (BackupManager::listLocalBackups() as $file) {
+            if (in_array($file['kind'] . '/' . $file['name'], $have, true)) {
+                continue;
+            }
+            $file['source'] = 'local';
+            $items[] = $file;
         }
 
         usort($items, static fn($a, $b) => $b['mtime'] <=> $a['mtime']);
@@ -378,17 +389,6 @@ final class RestoreManager
 
         $rec = self::finish($rec);
         $lock->release();
-
-        @file_put_contents(BackupConfig::dir('logs') . '/restore-test.json', json_encode([
-            'id' => $rec['id'],
-            'tested_at' => $rec['finished_at'],
-            'file' => $rec['file'],
-            'ok' => $rec['status'] === 'SUCCESS',
-            'message' => $rec['status'] === 'SUCCESS'
-                ? (!empty($rec['verify_only']) ? 'The backup file was fully read and checked (not restored into a test database).' : 'The backup was restored and checked successfully.')
-                : $rec['error'],
-            'counts' => $rec['counts'] ?? null,
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
         return $rec;
     }
