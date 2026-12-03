@@ -143,6 +143,46 @@ final class BackupConfig
         return self::env('DB_PORT', '5432');
     }
 
+    /** PDO connection string for one database (adds DB_SSLMODE when it is set, e.g. "require" for Supabase). */
+    public static function dsn(string $database): string
+    {
+        $dsn = sprintf('pgsql:host=%s;port=%s;dbname=%s', self::dbHost(), self::dbPort(), $database);
+
+        $ssl = strtolower(self::env('DB_SSLMODE'));
+        if (in_array($ssl, ['disable', 'allow', 'prefer', 'require', 'verify-ca', 'verify-full'], true)) {
+            $dsn .= ';sslmode=' . $ssl;
+        }
+
+        return $dsn;
+    }
+
+    /**
+     * Which program makes the backups:
+     *   pg_dump - PostgreSQL's own tools (needs pg_dump + pg_restore and proc_open)
+     *   php     - built-in PHP engine (PhpDump), needs nothing but pdo_pgsql
+     * BACKUP_ENGINE=auto (default) uses pg_dump when it is installed, otherwise php.
+     */
+    public static function engine(): string
+    {
+        $wanted = strtolower(self::env('BACKUP_ENGINE', 'auto'));
+        if ($wanted === 'php') {
+            return 'php';
+        }
+
+        $canRun = function_exists('proc_open') && !in_array('proc_open', array_map('trim', explode(',', (string) ini_get('disable_functions'))), true);
+        if ($canRun) {
+            try {
+                self::tool('pg_dump');
+                self::tool('pg_restore');
+                return 'pg_dump';
+            } catch (RuntimeException $e) {
+                // fall through
+            }
+        }
+
+        return $wanted === 'pg_dump' ? 'pg_dump' : 'php';
+    }
+
     /** The one database that backups are made from and restores replace. */
     public static function dbName(): string
     {
