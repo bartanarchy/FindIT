@@ -10,6 +10,7 @@ require_once __DIR__ . '/OperationLock.php';
 require_once __DIR__ . '/RemoteStorage.php';
 require_once __DIR__ . '/FolderRemote.php';
 require_once __DIR__ . '/SftpRemote.php';
+require_once __DIR__ . '/SupabaseRemote.php';
 require_once __DIR__ . '/PhpDump.php';
 require_once __DIR__ . '/BackupManager.php';
 require_once __DIR__ . '/RestoreManager.php';
