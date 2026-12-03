@@ -27,7 +27,7 @@ final class RestoreManager
         $creds = BackupConfig::creds($role);
 
         return new PDO(
-            sprintf('pgsql:host=%s;port=%s;dbname=%s', BackupConfig::dbHost(), BackupConfig::dbPort(), $database),
+            BackupConfig::dsn($database),
             $creds['user'],
             $creds['pass'],
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 10]
@@ -225,23 +225,39 @@ final class RestoreManager
                 self::step($rec, 'Save the current database to a file', 'SKIPPED', 'There is no database to save.');
             }
 
-            // 4. restore into a new temporary database and check it
-            $tmpDb = self::tempName($database);
-            $admin = self::admin();
-            $built = self::buildDatabase($admin, $tmpDb, $path, $run['table_counts'] ?? null, $rec);
-            if (!$built['ok']) {
-                throw new BackupFailure($built['message'], 'RESTORE');
-            }
-            $rec['counts'] = $built['counts'];
+            if (PhpDump::isPhpFormat($path)) {
+                // Backup made by the built-in PHP engine: the data is put back into the existing
+                // database in ONE transaction (all or nothing). No second database is needed,
+                // which is what hosted databases such as Supabase require.
+                if (!in_array($state['state'], ['HEALTHY', 'DAMAGED'], true)) {
+                    throw new BackupFailure('This type of backup can only be restored into a database that already exists. The database "' . $database . '" was not found.', 'DB_STATE');
+                }
+                $rec['counts'] = PhpDump::restore(
+                    self::connect($database),
+                    $path,
+                    static function (string $name, string $status, string $detail) use (&$rec): void {
+                        self::step($rec, $name, $status, $detail);
+                    }
+                );
+            } else {
+                // 4. restore into a new temporary database and check it
+                $tmpDb = self::tempName($database);
+                $admin = self::admin();
+                $built = self::buildDatabase($admin, $tmpDb, $path, $run['table_counts'] ?? null, $rec);
+                if (!$built['ok']) {
+                    throw new BackupFailure($built['message'], 'RESTORE');
+                }
+                $rec['counts'] = $built['counts'];
 
-            // 5. swap names (the old database is kept)
-            $swap = self::swap($admin, $database, $tmpDb, $state['state'] !== 'MISSING');
-            self::step($rec, 'Put the restored database in place', $swap['ok'] ? 'OK' : 'FAILED', $swap['message']);
-            if (!$swap['ok']) {
-                throw new BackupFailure($swap['message'], 'SWAP');
+                // 5. swap names (the old database is kept)
+                $swap = self::swap($admin, $database, $tmpDb, $state['state'] !== 'MISSING');
+                self::step($rec, 'Put the restored database in place', $swap['ok'] ? 'OK' : 'FAILED', $swap['message']);
+                if (!$swap['ok']) {
+                    throw new BackupFailure($swap['message'], 'SWAP');
+                }
+                $tmpDb = null; // it is now the real database
+                $rec['old_database'] = $swap['old'];
             }
-            $tmpDb = null; // it is now the real database
-            $rec['old_database'] = $swap['old'];
 
             $rec['status'] = 'SUCCESS';
         } catch (BackupFailure $e) {
@@ -325,16 +341,25 @@ final class RestoreManager
                 throw new BackupFailure($info['message'], 'VERIFY');
             }
 
-            $admin = self::admin();
-            self::dropDatabase($admin, $testDb);
-            self::step($rec, 'Clear the test database', 'OK', $testDb);
+            if (PhpDump::isPhpFormat($path)) {
+                // A hosted database cannot create a throw-away database. The file is fully
+                // decrypted and every table's row count is checked against its end marker instead.
+                self::step($rec, 'Restore into a test database', 'SKIPPED', 'Not available for this backup type; the whole file was decrypted and its row counts checked instead.');
+                $rec['counts'] = PhpDump::inspect($path)['counts'];
+                $rec['verify_only'] = true;
+                $rec['status'] = 'SUCCESS';
+            } else {
+                $admin = self::admin();
+                self::dropDatabase($admin, $testDb);
+                self::step($rec, 'Clear the test database', 'OK', $testDb);
 
-            $built = self::buildDatabase($admin, $testDb, $path, $run['table_counts'] ?? null, $rec);
-            if (!$built['ok']) {
-                throw new BackupFailure($built['message'], 'RESTORE');
+                $built = self::buildDatabase($admin, $testDb, $path, $run['table_counts'] ?? null, $rec);
+                if (!$built['ok']) {
+                    throw new BackupFailure($built['message'], 'RESTORE');
+                }
+                $rec['counts'] = $built['counts'];
+                $rec['status'] = 'SUCCESS';
             }
-            $rec['counts'] = $built['counts'];
-            $rec['status'] = 'SUCCESS';
         } catch (BackupFailure $e) {
             $rec['status'] = 'FAILED';
             $rec['error'] = $e->getMessage();
@@ -357,7 +382,9 @@ final class RestoreManager
             'tested_at' => $rec['finished_at'],
             'file' => $rec['file'],
             'ok' => $rec['status'] === 'SUCCESS',
-            'message' => $rec['status'] === 'SUCCESS' ? 'The backup was restored and checked successfully.' : $rec['error'],
+            'message' => $rec['status'] === 'SUCCESS'
+                ? (!empty($rec['verify_only']) ? 'The backup file was fully read and checked (not restored into a test database).' : 'The backup was restored and checked successfully.')
+                : $rec['error'],
             'counts' => $rec['counts'] ?? null,
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
@@ -538,7 +565,7 @@ final class RestoreManager
 
             $result = BackupManager::dumpTo($part, $database, 'restore');
             if (!$result['ok']) {
-                return ['ok' => false, 'message' => 'Skipped (' . $result['message'] . ') The old database is kept by renaming it.', 'file' => null];
+                return ['ok' => false, 'message' => 'Skipped (' . $result['message'] . ')', 'file' => null];
             }
 
             $sha = (string) hash_file('sha256', $part);
@@ -569,7 +596,7 @@ final class RestoreManager
 
             return ['ok' => true, 'message' => 'daily/' . $name, 'file' => 'daily/' . $name];
         } catch (Throwable $e) {
-            return ['ok' => false, 'message' => 'Skipped (could not write the file). The old database is kept by renaming it.', 'file' => null];
+            return ['ok' => false, 'message' => 'Skipped (could not write the file).', 'file' => null];
         }
     }
 
