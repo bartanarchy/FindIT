@@ -166,7 +166,8 @@ final class BackupManager
             $final = $dir . '/' . $name;
             $partFile = $dir . '/.' . $name . '.part';
 
-            $run['pg_dump_version'] = self::toolVersion('pg_dump');
+            $run['engine'] = BackupConfig::engine();
+            $run['pg_dump_version'] = $run['engine'] === 'php' ? null : self::toolVersion('pg_dump');
 
             // 1. dump (with a few retries when PostgreSQL is simply not ready yet)
             $result = null;
@@ -292,6 +293,11 @@ final class BackupManager
     {
         $database = $database ?? BackupConfig::dbName();
         self::assertPlainName($database);
+
+        if (BackupConfig::engine() === 'php') {
+            return self::dumpWithPhp($targetFile, $database, $role);
+        }
+
         $creds = BackupConfig::creds($role);
 
         try {
@@ -331,6 +337,33 @@ final class BackupManager
         return ['ok' => false] + $failure;
     }
 
+    /**
+     * Dump with the built-in PHP engine (no pg_dump needed).
+     *
+     * @return array{ok:bool,code:string,message:string,retryable:bool}
+     */
+    private static function dumpWithPhp(string $targetFile, string $database, string $role): array
+    {
+        try {
+            PhpDump::write(PhpDump::connect($database, $role), $targetFile);
+            return ['ok' => true, 'code' => 'OK', 'message' => '', 'retryable' => false];
+        } catch (BackupFailure $e) {
+            @unlink($targetFile);
+            return ['ok' => false, 'code' => $e->codeName, 'message' => $e->getMessage(), 'retryable' => false];
+        } catch (Throwable $e) {
+            @unlink($targetFile);
+            $detail = PhpDump::safeError($e);
+            $failure = self::classifyPgError($detail);
+
+            BackupStore::log('backup', 'error', 'php_dump_failed', [
+                'code' => $failure['code'],
+                'detail' => ProcessRunner::redact($detail, self::secrets()),
+            ]);
+
+            return ['ok' => false] + $failure;
+        }
+    }
+
     /** Turn raw PostgreSQL tool output into a safe message (details only go to the log). */
     public static function classifyPgError(string $stderr, bool $timedOut = false): array
     {
@@ -368,6 +401,12 @@ final class BackupManager
         if (!is_file($file)) {
             return $fail('The file does not exist.');
         }
+
+        // Backups made by the built-in PHP engine are checked by the engine itself.
+        if (PhpDump::isPhpFormat($file)) {
+            return PhpDump::validate($file);
+        }
+
         if (filesize($file) < self::MIN_DUMP_BYTES) {
             return $fail('The file is empty or too small.');
         }
@@ -429,7 +468,7 @@ final class BackupManager
             self::assertPlainName($database);
             $creds = BackupConfig::creds($role);
             $pdo = new PDO(
-                sprintf('pgsql:host=%s;port=%s;dbname=%s', BackupConfig::dbHost(), BackupConfig::dbPort(), $database),
+                BackupConfig::dsn($database),
                 $creds['user'],
                 $creds['pass'],
                 [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 10]
@@ -830,14 +869,18 @@ final class BackupManager
         } elseif ($pendingRemote > 0) {
             $warnings[] = $pendingRemote . ' backup(s) have no verified remote copy yet.';
         }
-        try {
-            BackupConfig::tool('pg_dump');
-        } catch (RuntimeException $e) {
-            $warnings[] = 'pg_dump was not found. Set PG_BIN_DIR in .env.';
+        $engine = BackupConfig::engine();
+        if ($engine === 'pg_dump') {
+            try {
+                BackupConfig::tool('pg_dump');
+            } catch (RuntimeException $e) {
+                $warnings[] = 'pg_dump was not found. Set PG_BIN_DIR in .env, or set BACKUP_ENGINE=php.';
+            }
         }
 
         return [
             'base_dir' => BackupConfig::baseDir(),
+            'engine' => $engine,
             'running' => OperationLock::running(),
             'last_run' => $lastRun,
             'last_local' => $lastLocal,
