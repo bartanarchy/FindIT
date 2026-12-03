@@ -308,9 +308,11 @@ final class RestoreManager
 
         if (empty($opts['name'])) {
             $newest = null;
-            foreach (BackupManager::listLocalBackups() as $file) {
-                $newest = $file;
-                break;
+            foreach (self::candidates() as $file) {
+                if (($file['type'] ?? '') !== 'pre-restore') {
+                    $newest = $file;
+                    break;
+                }
             }
             if ($newest === null) {
                 $rec = self::newRecord('test', $testDb, $opts);
@@ -318,7 +320,7 @@ final class RestoreManager
             }
             $opts['kind'] = $newest['kind'];
             $opts['name'] = $newest['name'];
-            $opts['source'] = 'local';
+            $opts['source'] = $newest['source'];
         }
 
         $rec = self::newRecord('test', $testDb, $opts);
