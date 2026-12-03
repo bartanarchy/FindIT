@@ -650,7 +650,7 @@ final class BackupManager
             }
         }
 
-        if (RemoteFactory::isConfigured() && BackupConfig::bool('REMOTE_RETENTION_BY_APP')) {
+        if (RemoteFactory::isConfigured() && BackupConfig::bool('REMOTE_RETENTION_BY_APP', RemoteFactory::driver() === 'supabase')) {
             self::applyRemoteRetention($limits);
         }
 
