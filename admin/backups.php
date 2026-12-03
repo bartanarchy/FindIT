@@ -119,10 +119,6 @@ fiAdminNav('backups');
                 <span class="fi-stat-value"><?= $last ? fiWhen($last['finished_at'] ?? $last['started_at'] ?? null) : '–' ?></span>
                 <span class="fi-stat-label">Last backup</span>
             </div>
-            <div class="fi-stat">
-                <span class="fi-stat-value"><?= $last ? fiBackupBadge($last['local']['status'] ?? '') : '–' ?></span>
-                <span class="fi-stat-label">Local copy</span>
-            </div>
             <div class="fi-stat fi-stat--lilac">
                 <span class="fi-stat-value"><?= $last ? fiBackupBadge($last['remote']['status'] ?? '') : '–' ?></span>
                 <span class="fi-stat-label">Remote copy</span>
