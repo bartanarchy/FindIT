@@ -4,7 +4,7 @@
  * Creates, validates, copies and cleans up database backups.
  *
  * One backup = a PostgreSQL custom-format dump (.dump, restorable with pg_restore)
- * plus a .sha256 checksum file, plus a JSON run record in logs/runs/.
+ * plus a .sha256 checksum file, plus a run record in Supabase (table backup_history).
  *
  * Status of a run:
  *   RUNNING          in progress
@@ -692,12 +692,24 @@ final class BackupManager
                 foreach (array_slice($files, 1) as $file) {
                     if (time() - $file['mtime'] > $maxAge) {
                         $driver->delete($file['name'], $kind);
+                        self::markRemoteDeleted($kind . '/' . $file['name']);
                         BackupStore::log('backup', 'info', 'retention_deleted', ['scope' => 'remote', 'file' => $kind . '/' . $file['name']]);
                     }
                 }
             }
         } catch (Throwable $e) {
             BackupStore::log('backup', 'warning', 'remote_retention_failed', ['detail' => ProcessRunner::redact($e->getMessage(), self::secrets())]);
+        }
+    }
+
+    private static function markRemoteDeleted(string $relative): void
+    {
+        foreach (BackupStore::listRuns(500) as $run) {
+            if (($run['file'] ?? null) === $relative && empty($run['remote_deleted_at'])) {
+                $run['remote_deleted_at'] = BackupStore::now();
+                $run['file_deleted_at'] = $run['file_deleted_at'] ?? BackupStore::now();
+                BackupStore::saveRun($run);
+            }
         }
     }
 
@@ -831,7 +843,7 @@ final class BackupManager
         return $real;
     }
 
-    /** Everything the Backup Management page needs, read from files only. */
+    /** Everything the Backup Management page needs (history from Supabase tables, files from Supabase Storage). */
     public static function summary(): array
     {
         BackupConfig::applyTimezone();
@@ -853,12 +865,29 @@ final class BackupManager
             }
         }
 
-        $testFile = BackupConfig::dir('logs') . '/restore-test.json';
-        if (is_file($testFile)) {
-            $lastTest = json_decode((string) file_get_contents($testFile), true) ?: null;
+        foreach (BackupStore::listRestores(30) as $rec) {
+            if (($rec['mode'] ?? '') === 'test' && in_array($rec['status'] ?? '', ['SUCCESS', 'FAILED'], true)) {
+                $ok = $rec['status'] === 'SUCCESS';
+                $lastTest = [
+                    'id' => $rec['id'],
+                    'tested_at' => $rec['finished_at'] ?? null,
+                    'file' => $rec['file'] ?? null,
+                    'ok' => $ok,
+                    'message' => $ok
+                        ? (!empty($rec['verify_only']) ? 'The backup file was fully read and checked (not restored into a test database).' : 'The backup was restored and checked successfully.')
+                        : ($rec['error'] ?? ''),
+                    'counts' => $rec['counts'] ?? null,
+                ];
+                break;
+            }
         }
 
-        $files = self::listLocalBackups();
+        // With Supabase configured this is the list of files in the bucket.
+        try {
+            $files = RestoreManager::candidates();
+        } catch (Throwable $e) {
+            $files = self::listLocalBackups();
+        }
         $totalSize = array_sum(array_column($files, 'size'));
 
         $remoteInfo = ['driver' => RemoteFactory::driver(), 'configured' => RemoteFactory::isConfigured(), 'description' => null, 'error' => null];
