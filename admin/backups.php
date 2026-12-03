@@ -142,6 +142,9 @@ fiAdminNav('backups');
                         (<?= fiE((string) ($last['type'] ?? '')) ?>).
                     <?php else: ?>No backup has run yet.<?php endif; ?>
                 </p>
+                <p class="small text-muted mb-1">
+                    Method: <?= $s['engine'] === 'php' ? 'built-in PHP engine (no pg_dump needed)' : 'pg_dump' ?>
+                </p>
                 <p class="small text-muted mb-0">
                     Remote: <?= fiE((string) ($s['remote']['description'] ?? ($s['remote']['configured'] ? 'configured' : 'not configured'))) ?>
                 </p>
@@ -149,7 +152,7 @@ fiAdminNav('backups');
 
             <div class="fi-action-card">
                 <h2>Backup now</h2>
-                <p>Make a backup immediately. It is also made automatically by the Windows scheduled task.</p>
+                <p>Make a backup immediately. It is also made automatically by the scheduled task (cron job on the hosting, Task Scheduler on Windows).</p>
                 <form method="post" action="backups.php">
                     <input type="hidden" name="csrf_token" value="<?= fiE(generateCsrfToken()) ?>">
                     <input type="hidden" name="action" value="backup">
@@ -189,7 +192,7 @@ fiAdminNav('backups');
         <?php if ($selected !== null && $webEnabled && ($result['status'] ?? '') !== 'SUCCESS'): ?>
             <section aria-labelledby="confirm-heading">
                 <div class="fi-section-head"><div><p class="fi-eyebrow mb-1">Confirm</p><h2 id="confirm-heading">Restore <?= fiE($selected['name']) ?></h2></div></div>
-                <?php fiAlert('warning', 'The current database will be replaced by this backup. Data entered after ' . fiWhen(date('c', $selected['mtime'])) . ' will not be in it. The current database is kept under another name, not deleted.'); ?>
+                <?php fiAlert('warning', 'The current data will be replaced by this backup. Data entered after ' . fiWhen(date('c', $selected['mtime'])) . ' will not be in it. A safety copy of the current data is saved as a backup file first.'); ?>
                 <form method="post" action="backups.php#restore" class="fi-table-panel p-3" autocomplete="off">
                     <input type="hidden" name="csrf_token" value="<?= fiE(generateCsrfToken()) ?>">
                     <input type="hidden" name="action" value="restore">
