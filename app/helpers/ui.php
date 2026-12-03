@@ -54,6 +54,18 @@ function fiBadge(?string $status, string $fallback = 'Not set'): void
     echo '<span class="fi-badge ' . fiStatusClass($status) . '">'
         . fiE($label) . '</span>';
 }
+/** Verified / Not verified badge for a student's campus email. Other roles are not verified, so show a dash. */
+function fiVerifiedBadge(string $role, ?string $verifiedAt): void
+{
+    if (strtolower($role) !== 'student') {
+        echo '<span class="text-muted">&ndash;</span>';
+        return;
+    }
+
+    $isVerified = trim((string) $verifiedAt) !== '';
+    echo '<span class="fi-badge ' . ($isVerified ? 'fi-badge--success' : 'fi-badge--warning') . '">'
+        . ($isVerified ? 'Verified' : 'Not verified') . '</span>';
+}
 function fiHead(string $title, string $assetBase = 'assets', string $bodyClass = ''): void
 {
     $bodyClasses = trim('fi-body ' . $bodyClass);
