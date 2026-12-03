@@ -231,6 +231,17 @@ final class BackupConfig
 
     // ------------------------------------------------------------- retention
 
+    /**
+     * BACKUP_KEEP_LOCAL=false (the default when REMOTE_DRIVER=supabase): once a backup is verified on the remote copy (Supabase Storage),
+     * the file on this computer / hosting is removed again. A backup is NEVER removed locally
+     * unless the remote copy was downloaded again and matched.
+     */
+    public static function keepLocal(): bool
+    {
+        // With the Supabase copy configured the default is: keep nothing on this computer / hosting.
+        return self::bool('BACKUP_KEEP_LOCAL', self::env('REMOTE_DRIVER', 'none') !== 'supabase');
+    }
+
     public static function keepDailyDays(): int
     {
         return self::int('BACKUP_KEEP_DAILY_DAYS', 7, 1, 3650);
