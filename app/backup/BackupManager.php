@@ -228,6 +228,7 @@ final class BackupManager
 
         if ($run['local']['status'] === 'SUCCESS') {
             self::sendRemote($run);
+            self::dropLocalIfRemoteOk($run);
         } else {
             $run['remote']['status'] = 'SKIPPED';
         }
@@ -567,6 +568,26 @@ final class BackupManager
         }
     }
 
+    /** With BACKUP_KEEP_LOCAL=false: remove the local file, but only after the remote copy was verified. */
+    private static function dropLocalIfRemoteOk(array &$run): void
+    {
+        if (BackupConfig::keepLocal() || ($run['remote']['status'] ?? '') !== 'SUCCESS' || empty($run['file']) || !empty($run['file_deleted_at'])) {
+            return;
+        }
+
+        [$kind, $name] = explode('/', (string) $run['file'], 2);
+        $path = BackupConfig::dir($kind) . '/' . $name;
+
+        @unlink($path . '.sha256');
+        if (is_file($path) && !@unlink($path)) {
+            return; // could not remove it: keep the record honest
+        }
+
+        $run['file_deleted_at'] = BackupStore::now();
+        $run['local_removed'] = true;
+        BackupStore::log('backup', 'info', 'local_copy_removed', ['run' => $run['id'], 'file' => $run['file']]);
+    }
+
     /**
      * Retry the remote copy of earlier backups that still have no verified remote copy.
      *
@@ -603,6 +624,7 @@ final class BackupManager
 
             BackupStore::log('backup', 'info', 'remote_retry', ['run' => $run['id']]);
             self::sendRemote($run);
+            self::dropLocalIfRemoteOk($run);
             $run['status'] = self::computeStatus($run);
             BackupStore::saveRun($run);
             $updated[] = $run;
@@ -714,7 +736,7 @@ final class BackupManager
         foreach (BackupStore::listRuns(30) as $run) {
             if (in_array($run['type'] ?? '', ['daily', 'manual'], true)
                 && ($run['local']['status'] ?? '') === 'SUCCESS'
-                && empty($run['file_deleted_at'])
+                && (empty($run['file_deleted_at']) || (!empty($run['local_removed']) && ($run['remote']['status'] ?? '') === 'SUCCESS'))
                 && !empty($run['finished_at'])
                 && strtotime($run['finished_at']) > time() - $hours * 3600
             ) {
