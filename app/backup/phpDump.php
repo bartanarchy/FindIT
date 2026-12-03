@@ -108,7 +108,7 @@ final class PhpDump
         $list = $pdo->query(
             "SELECT c.oid::bigint AS oid, c.relname FROM pg_class c
              JOIN pg_namespace n ON n.oid = c.relnamespace
-             WHERE n.nspname = 'public' AND c.relkind = 'r' ORDER BY c.relname"
+             WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname NOT IN ('backup_history', 'restore_history') ORDER BY c.relname"
         )->fetchAll();
 
         $colStmt = $pdo->prepare(
