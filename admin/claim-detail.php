@@ -299,9 +299,12 @@ if ($claim && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($decision === 'approve') {
                     // Approval issues the pickup code (the student's QR code contains it)
                     // and marks the item as Claimed so nobody else can claim it.
+                    // The item photo is deleted at the same moment (photo_url = NULL), so no
+                    // old photos pile up in the database or in the backups.
                     $claimItemStmt = $pdo->prepare(
                         "UPDATE public.item
-                         SET status_barang = 'Claimed'
+                         SET status_barang = 'Claimed',
+                             photo_url = NULL
                          WHERE kode_laporan = :item_id
                            AND status_barang = 'Found'"
                     );
