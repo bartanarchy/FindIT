@@ -69,6 +69,12 @@ function fiVerifiedBadge(string $role, ?string $verifiedAt): void
 function fiHead(string $title, string $assetBase = 'assets', string $bodyClass = ''): void
 {
     $bodyClasses = trim('fi-body ' . $bodyClass);
+    if (!headers_sent()) {
+        header('X-Content-Type-Options: nosniff');
+        header('X-Frame-Options: SAMEORIGIN');
+        header('Referrer-Policy: strict-origin-when-cross-origin');
+        header('Permissions-Policy: geolocation=(), microphone=()');
+    }
     echo '<!DOCTYPE html>' . "\n";
     echo '<html lang="en">' . "\n";
     echo '<head>' . "\n";
@@ -375,10 +381,21 @@ function fiEmptyState(string $title, string $text, string $actionHtml = '', stri
 }
 function fiFooter(string $note = 'Helping students reconnect with their lost belongings.'): void
 {
+    // Admin pages live one folder away from the public pages.
+    $script = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+    $prefix = basename(dirname($script)) === 'admin' ? '../public/' : '';
+
     echo '<footer class="fi-footer">' . "\n";
     echo '<div class="fi-container fi-footer-inner">' . "\n";
     echo '<span>FindIT &middot; Campus Lost &amp; Found</span>' . "\n";
     echo '<span>' . fiE($note) . '</span>' . "\n";
+    echo '<nav class="fi-footer-links" aria-label="Footer">'
+        . '<a href="' . fiE($prefix) . 'about.php">About</a>'
+        . '<a href="' . fiE($prefix) . 'privacy.php">Privacy</a>'
+        . '<a href="' . fiE($prefix) . 'privacy.php#contact">Contact</a>'
+        . '</nav>' . "\n";
+    echo '<p class="fi-footer-disclaimer">FindIT is an independent student project. '
+        . 'It is not an official Polinema website. We never ask for your campus email password.</p>' . "\n";
     echo '</div>' . "\n";
     echo '</footer>' . "\n";
 }
