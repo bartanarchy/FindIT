@@ -260,6 +260,11 @@ fiPublicNav(null, 'register');
             </button>
         </form>
 
+        <p class="fi-auth-foot small text-muted">
+            Choose a new password just for FindIT. Do <strong>not</strong> reuse your campus email
+            password; we never ask for it. <a href="privacy.php">Privacy</a> &middot; <a href="about.php">About</a>
+        </p>
+
         <p class="fi-auth-foot">
             Already have an account?
             <a href="login.php">Sign in</a>
