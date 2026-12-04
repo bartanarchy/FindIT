@@ -45,13 +45,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
 
         if ($result['success']) {
-            $successMessage = $result['message'];
-            $formData = [
-                'name' => '',
-                'email' => '',
-                'phone' => '',
-                'student_id' => '',
-            ];
+            // The account is created and the student is already signed in:
+            // go straight to the home page, which shows this one-time message.
+            $_SESSION['home_flash'] = 'Welcome to FindIT, ' . $formData['name'] . '! Your account has been created.';
+            header('Location: index.php');
+            exit;
         } else {
             $errorMessage = $result['message'] ?? 'Registration failed. Please try again.';
         }
