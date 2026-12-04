@@ -148,7 +148,7 @@ fiAdminNav('backups');
 
             <div class="fi-action-card">
                 <h2>Backup now</h2>
-                <p>Make a backup immediately. It is also made automatically by the scheduled task (cron job on the hosting, Task Scheduler on Windows).</p>
+                <p>Make a backup immediately. It is also made automatically by the scheduled task .</p>
                 <form method="post" action="backups.php">
                     <input type="hidden" name="csrf_token" value="<?= fiE(generateCsrfToken()) ?>">
                     <input type="hidden" name="action" value="backup">
@@ -250,7 +250,7 @@ fiAdminNav('backups');
         </section>
 
         <section id="export" aria-labelledby="export-heading">
-            <div class="fi-section-head"><div><p class="fi-eyebrow mb-1">Manual extra</p><h2 id="export-heading">Extract data to this computer</h2></div></div>
+            <div class="fi-section-head"><div><p class="fi-eyebrow mb-1">Manual extra</p><h2 id="export-heading">Extract history data </h2></div></div>
             <div class="fi-table-panel p-3">
                 <p class="small text-muted">Backups live only in Supabase. When you need a copy on your own computer, download a backup file with the <strong>Download</strong> button above, or export the readable history of item reports and claims here (CSV, opens in Excel).</p>
                 <form method="get" action="export.php" class="row g-2 align-items-end">
