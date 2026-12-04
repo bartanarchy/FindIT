@@ -1324,6 +1324,33 @@ textarea.form-control {
     gap: 6px 24px;
 }
 
+.fi-footer-links {
+    display: flex;
+    gap: 16px;
+}
+
+.fi-footer-links a {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.fi-footer-disclaimer {
+    flex: 1 1 100%;
+    margin: 4px 0 0;
+    font-size: 0.78rem;
+    opacity: 0.85;
+}
+
+.fi-prose h2 {
+    margin-top: 1.6rem;
+    font-size: 1.1rem;
+}
+
+.fi-prose p,
+.fi-prose li {
+    line-height: 1.65;
+}
+
 /* 18. Responsive rules */
 @media (max-width: 991.98px) {
     .fi-container {
