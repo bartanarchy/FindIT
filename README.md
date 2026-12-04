@@ -8,23 +8,24 @@ The platform centralizes information that used to be scattered across chat group
 
 ### Students
 
-* Register with a campus email (`NIM@student.polinema.ac.id`). The 12-digit NIM must match the Student ID (it is filled in automatically from the email), and a captcha protects the form.
+* Register with a campus email (`NIM@student.polinema.ac.id`). The 12-digit NIM must match the Student ID (it is filled in automatically from the email), the phone number must be 10 to 15 digits, and a captcha protects the form.
 * Verify the campus email with a one-time link sent by email. Only verified students can report found items or submit claims; an unverified student is sent straight to the verification step on the profile page.
-* Sign in, sign out, and reset a forgotten password through an email link (valid for 30 minutes, single use). The forgot-password form is protected by a captcha.
+* Sign in, sign out, and reset a forgotten password through an email link (valid for 30 minutes, single use). The new password must be different from the previous one, and the forgot-password form is protected by a captcha. Passwords can be changed only through this reset flow.
 * Browse, search, and filter the found items on the homepage.
 * Open an item to see its details. The item's secret characteristic is never shown publicly.
 * Report a found item, with an optional photo. After choosing a photo it can be moved and zoomed inside a 4:3 frame (crop) before it is sent. After submitting, the student returns to the homepage with a confirmation message.
 * Claim an item by describing it (where it was lost, where it was last seen, and its specific characteristics).
 * Follow claims in **My claims**. An approved claim shows a pickup code (as a QR code) and the pickup location.
 * Receive notifications through a bell icon that updates automatically.
-* Manage a profile: upload a photo (JPG, PNG, or WebP, up to 2 MB) or choose one of 8 built-in avatars, change the password (the form warns right away when the two password fields do not match), and send the verification email.
+* Manage a profile: upload a photo (JPG, PNG, or WebP, up to 2 MB) or choose one of 8 built-in avatars, and send the verification email.
+* See a short "How to use FindIT" guide (5 steps) the first time a student signs in. It appears once, and finishing or skipping it is remembered.
 
 ### Administrators
 
 * Dashboard with a summary of items and claims.
 * Add, edit, search, and filter item reports.
 * Review each claim and approve or reject it with a note. Approving a claim marks the item as claimed and automatically rejects the other pending claims for that item.
-* View registered users.
+* View registered users, with their role and whether their email is verified.
 * Create and restore database backups from the admin panel.
 * Receive live alerts for new activity.
 * Sign in as an emergency administrator when the database is down, to reach Backup Management and restore it (see *Emergency Administrator* below).
@@ -109,16 +110,16 @@ FindIT/
 │   └── config.php              Reads .env and opens the database connection
 ├── database/
 │   ├── hardening/              least-privilege.sql
-│   ├── migrations/             001 to 010 (numbered, run in order)
+│   ├── migrations/             001 to 011 (numbered, run in order)
 │   ├── schema.sql              Base tables
 │   └── seed.sql                Categories and the initial admin account
 ├── docs/
 │   └── TESTING.md              Manual testing notes
 ├── public/                     Pages and assets that visitors can reach
-│   ├── assets/                 css, js, images (logo, wordmark), vendor
+│   ├── assets/                 css, js, images (logo, favicon), vendor
 │   ├── avatar.php, captcha.php, claim.php, forgot-password.php,
 │   ├── index.php, item-detail.php, login.php, logout.php, my-claims.php,
-│   ├── notifications.php, notifications-api.php, profile.php,
+│   ├── notifications.php, notifications-api.php, onboarding-api.php, profile.php,
 │   ├── recovery-login.php, register.php, report-item.php,
 │   └── reset-password.php, verify-email.php
 ├── scripts/                    Command-line tools (keys, backup, restore,
@@ -134,7 +135,7 @@ The base tables are in `database/schema.sql`. Features added later live in numbe
 
 | Table | Purpose |
 | --- | --- |
-| `"User"` | Student accounts, including `email_verified_at` (note the quotes: the table name starts with a capital letter) |
+| `"User"` | Student accounts, including `email_verified_at` and `onboarding_completed_at` (note the quotes: the table name starts with a capital letter) |
 | `admin` | Administrator accounts and access levels |
 | `category` | Item categories |
 | `location` | Item discovery locations |
@@ -165,6 +166,7 @@ Status values are stored as exact English text and are case-sensitive:
 | `008_user_profile_photo.sql` | Profile photo and avatars |
 | `009_add_item_photo.sql` | Check that the item photo column exists |
 | `010_email_verification.sql` | Email verification (`email_verified_at` and `email_verifications`). Existing students are marked as verified |
+| `011_user_onboarding.sql` | First-time guide (`onboarding_completed_at` on `"User"`) |
 
 The migrations are written to be safe to run more than once. The database is not shared through Git, so **every team member runs the migrations on their own PostgreSQL**. If `003` fails with "could not create unique index", the local data contains duplicate claims from the same student for the same item. Remove the extras and run it again.
 
@@ -220,7 +222,7 @@ Never commit `.env`.
 
 1. `database/schema.sql`
 2. `database/seed.sql`
-3. every file in `database/migrations/`, from `001` to `010`
+3. every file in `database/migrations/`, from `001` to `011`
 
 **Existing database:** run only the migrations you have not run yet. Do not run `schema.sql` again.
 
