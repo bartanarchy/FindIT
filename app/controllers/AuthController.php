@@ -137,10 +137,23 @@ class AuthController
                 $studentId
             );
 
+            // The new student is signed in right away (same session as a normal login),
+            // so they land on the home page without having to log in again.
+            session_regenerate_id(true);
+
+            $_SESSION['user'] = [
+                'id' => (int) $userId,
+                'name' => $name,
+                'email' => $email,
+                'role' => 'student',
+            ];
+
             return [
                 'success' => true,
-                'message' => 'Your account has been created. You can now log in.',
+                'message' => 'Your account has been created. Welcome to FindIT!',
                 'user_id' => $userId,
+                'role' => 'student',
+                'redirect' => 'index.php',
             ];
         } catch (PDOException $e) {
             // two people registering the same email/NIM at once: the unique index stops the second.
