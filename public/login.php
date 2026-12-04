@@ -119,6 +119,11 @@ fiPublicNav(null, 'login');
             </button>
         </form>
 
+        <p class="fi-auth-foot small text-muted">
+            Use your FindIT password here, not your campus email password.
+            FindIT never asks for that password. <a href="about.php">About FindIT</a>
+        </p>
+
         <p class="fi-auth-foot">
             Don't have an account?
             <a href="register.php">Create one</a>
