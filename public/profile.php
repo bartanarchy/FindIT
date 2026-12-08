@@ -320,7 +320,83 @@ fiPublicNav($sessionUser, 'profile');
                 <?php endif; ?>
             </section>
 
-                    <!-- delate change password in profile  -->
+            <!-- Change password -->
+            <section class="fi-profile-card" aria-labelledby="passwordTitle" id="password">
+                <div class="fi-card-title">
+                    <span class="fi-card-icon" aria-hidden="true"><?= fiIcon('lock', 22) ?></span>
+                    <div>
+                        <h2 class="fi-profile-h" id="passwordTitle">Change password</h2>
+                        <p class="fi-card-sub">Keep your student account protected</p>
+                    </div>
+                </div>
+
+                <?php if ($f = $flashFor('password')): ?>
+                    <?php fiAlert($f['type'], $f['message'], $f['type'] === 'success'); ?>
+                <?php endif; ?>
+
+                <form method="POST" action="profile.php" class="needs-validation" novalidate>
+                    <input type="hidden" name="csrf_token" value="<?= fiE($csrfToken) ?>">
+                    <input type="hidden" name="action" value="change_password">
+
+                    <div class="mb-3">
+                        <label for="current_password" class="form-label">Current password</label>
+                        <div class="input-group has-validation">
+                            <input type="password" class="form-control" id="current_password"
+                                   name="current_password" autocomplete="current-password"
+                                   placeholder="Enter your current password" required>
+                            <button type="button" class="btn fi-pass-toggle"
+                                    data-toggle-password="#current_password"
+                                    aria-label="Show or hide current password">Show</button>
+                            <div class="invalid-feedback">Please enter your current password.</div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="new_password" class="form-label">New password</label>
+                            <div class="input-group has-validation">
+                                <input type="password" class="form-control" id="new_password"
+                                       name="new_password" minlength="8" maxlength="72"
+                                       autocomplete="new-password" placeholder="At least 8 characters"
+                                       aria-describedby="passwordStrength" required>
+                                <button type="button" class="btn fi-pass-toggle"
+                                        data-toggle-password="#new_password"
+                                        aria-label="Show or hide new password">Show</button>
+                                <div class="invalid-feedback">Password must be at least 8 characters.</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="confirm_password" class="form-label">Confirm new password</label>
+                            <div class="input-group has-validation">
+                                <input type="password" class="form-control" id="confirm_password"
+                                       name="confirm_password" minlength="8" maxlength="72"
+                                       autocomplete="new-password" data-match="#new_password"
+                                       placeholder="Re-enter your new password" required>
+                                <button type="button" class="btn fi-pass-toggle"
+                                        data-toggle-password="#confirm_password"
+                                        aria-label="Show or hide confirm password">Show</button>
+                                <div class="invalid-feedback">The passwords must match.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="fi-strength mb-4" id="passwordStrength" data-strength="#new_password" data-level="0">
+                        <div class="fi-strength-head">
+                            <span>Password strength</span>
+                            <span class="fi-strength-label" data-strength-label aria-live="polite">Not entered</span>
+                        </div>
+                        <div class="fi-strength-bars" aria-hidden="true">
+                            <span class="fi-strength-bar"></span><span class="fi-strength-bar"></span>
+                            <span class="fi-strength-bar"></span><span class="fi-strength-bar"></span>
+                        </div>
+                        <p class="fi-strength-hint" data-strength-hint>Use 12 or more characters with upper and lower case letters, numbers and symbols.</p>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary"
+                            data-loading-text="Updating password...">Update password</button>
+                </form>
+            </section>
+
             <?php endif; ?>
         </div>
     </div>
