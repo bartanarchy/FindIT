@@ -85,7 +85,7 @@ fiAdminNav('users');
                                         <td data-label="Name"><span class="fi-cell-name"><?= fiE((string) $u['name_user']) ?></span></td>
                                         <td data-label="NIM"><?= fiOr((string) ($u['id_nim'] ?? ''), '–') ?></td>
                                         <td data-label="Email"><?= fiE((string) $u['email_kampus']) ?></td>
-                                        <td data-label="Role"><?php fiBadge((string) $u['role_user'], 'Unknown'); ?></td>
+                                        <td data-label="Role"><?php fiBadge(ucfirst((string) $u['role_user']), 'Unknown'); ?></td>
                                         <td data-label="Verification"><?php fiVerifiedBadge((string) $u['role_user'], $u['email_verified_at'] ?? null); ?></td>
                                         <td data-label="Registered"><?= fiDate((string) ($u['created_at'] ?? '')) ?></td>
                                     </tr>
