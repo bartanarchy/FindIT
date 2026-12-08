@@ -59,17 +59,18 @@ fiPublicNav(null, 'privacy');
                 </p>
 
                 <h2 id="contact">Contact</h2>
-                <ul>
-                    <?php if ($info['email'] !== ''): ?>
-                        <li>Email: <a href="mailto:<?= fiE($info['email']) ?>"><?= fiE($info['email']) ?></a></li>
-                    <?php endif; ?>
-                    <?php if ($info['social'] !== ''): ?>
-                        <li><?= fiE($info['social']) ?></li>
-                    <?php endif; ?>
-                    <?php if ($info['email'] === '' && $info['social'] === ''): ?>
-                        <li>Contact details have not been set yet.</li>
-                    <?php endif; ?>
-                </ul>
+            <ul>
+                <?php if ($info['email'] !== ''): ?>
+                    <li>Email: <a href="mailto:<?= fiE($info['email']) ?>"><?= fiE($info['email']) ?></a></li>
+                <?php endif; ?>
+                <?php if ($info['social'] !== ''): ?>
+                    <li><?= fiE($info['social']) ?></li>
+                <?php endif; ?>
+                <?php if ($info['email'] === '' && $info['social'] === ''): ?>
+                    <li>Email: <a href="mailto:gesangrah@gmail.com">gesangrah@gmail.com</a></li>
+                    <li>Phone: <a href="tel:+6281330962428">+62 813 3096 2428</a></li>
+                <?php endif; ?>
+            </ul>
             </section>
         </div>
     </div>
