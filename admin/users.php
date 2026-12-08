@@ -159,19 +159,7 @@ fiAdminNav('users');
                     </div>
                 </div>
 
-                <?php if ($pages > 1): ?>
-                    <nav class="fi-results-bar" aria-label="Pagination">
-                        <p>Page <strong><?= $page ?></strong> of <?= $pages ?></p>
-                        <div class="d-flex gap-2">
-                            <?php if ($page > 1): ?>
-                                <a class="btn btn-sm btn-outline-secondary" href="?page=<?= $page - 1 ?>&verification=<?= fiE($filter) ?>">Previous</a>
-                            <?php endif; ?>
-                            <?php if ($page < $pages): ?>
-                                <a class="btn btn-sm btn-outline-secondary" href="?page=<?= $page + 1 ?>&verification=<?= fiE($filter) ?>">Next</a>
-                            <?php endif; ?>
-                        </div>
-                    </nav>
-                <?php endif; ?>
+                <?php fiPager($page, $pages, $filteredTotal, USERS_PER_PAGE, 'users', ['verification' => $filter]); ?>
             <?php endif; ?>
         </section>
     </div>

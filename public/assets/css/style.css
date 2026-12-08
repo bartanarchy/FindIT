@@ -4016,3 +4016,134 @@ a.fi-profile-stat:hover {
         padding: 0 8px;
     }
 }
+
+/* Pagination bar: "Showing 6-10 of 19 users", Previous, page numbers, Next */
+.fi-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 16px;
+    padding: 12px 20px;
+    background: var(--fi-surface);
+    border: 1px solid var(--fi-border);
+    border-radius: 14px;
+    box-shadow: var(--fi-shadow-sm);
+}
+
+.fi-pager-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--fi-muted);
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+.fi-pager-meta strong {
+    color: var(--fi-ink);
+    font-weight: 600;
+}
+
+.fi-pager-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--fi-border-strong);
+}
+
+.fi-pager-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Previous / Next buttons and the page numbers share this base. */
+.fi-pager-nav,
+.fi-pager-page {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    border-radius: 9px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.fi-pager-nav {
+    gap: 6px;
+    padding: 0 12px;
+    color: var(--fi-ink);
+    background: var(--fi-paper-2);
+    border: 1px solid var(--fi-border);
+}
+
+.fi-pager-nav:hover {
+    color: var(--fi-ink);
+    background: var(--fi-neutral-bg);
+    border-color: var(--fi-border-strong);
+}
+
+/* Previous on the first page, Next on the last page. */
+.fi-pager-nav.is-disabled {
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+.fi-pager-pages {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0 4px;
+}
+
+.fi-pager-page {
+    min-width: 34px;
+    padding: 0 8px;
+    color: var(--fi-muted);
+    font-weight: 500;
+    border: 1px solid transparent;
+}
+
+.fi-pager-page:hover {
+    color: var(--fi-ink);
+    background: var(--fi-neutral-bg);
+}
+
+/* The page you are on. */
+.fi-pager-page.is-active {
+    color: var(--fi-sage-text);
+    font-weight: 700;
+    background: var(--fi-lime);
+    border-color: var(--fi-lime-deep);
+}
+
+.fi-pager-gap {
+    min-width: 24px;
+    text-align: center;
+    color: var(--fi-muted);
+}
+
+@media (max-width: 600px) {
+    .fi-pager {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 14px 16px;
+    }
+
+    .fi-pager-meta {
+        justify-content: center;
+    }
+
+    .fi-pager-controls {
+        justify-content: space-between;
+    }
+
+    /* On a phone only the arrows are shown, to save space. */
+    .fi-pager-nav span {
+        display: none;
+    }
+}
