@@ -3923,3 +3923,96 @@ a.fi-profile-stat:hover {
         margin-left: 0;
     }
 }
+
+/* Filter pills (All / Verified / Not verified) */
+.fi-filter-track {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    background: var(--fi-neutral-bg);
+    border: 1px solid var(--fi-border);
+    border-radius: 12px;
+}
+
+.fi-filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 13px;
+    color: var(--fi-neutral-ink);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.fi-filter-pill:hover:not(.is-active) {
+    color: var(--fi-ink);
+    background: rgb(255 255 255 / 55%);
+}
+
+.fi-pill-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.fi-pill-dot--verified {
+    background: #4D7C35;
+}
+
+.fi-pill-dot--unverified {
+    background: #B4821D;
+}
+
+.fi-pill-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    border-radius: 999px;
+    background: rgb(44 48 38 / 7%);
+}
+
+/* Each pill has its own color when it is the active one. */
+.fi-filter-pill--all.is-active {
+    color: var(--fi-sage-text);
+    background: var(--fi-lime);
+    border-color: var(--fi-lime-deep);
+}
+
+.fi-filter-pill--verified.is-active {
+    color: var(--fi-success-ink);
+    background: var(--fi-success-bg);
+    border-color: #C3DDA9;
+}
+
+.fi-filter-pill--unverified.is-active {
+    color: var(--fi-warning-ink);
+    background: var(--fi-warning-bg);
+    border-color: #E5CE89;
+}
+
+@media (max-width: 600px) {
+    .fi-filter-track {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .fi-filter-pill {
+        flex: 1;
+        justify-content: center;
+        padding: 0 8px;
+    }
+}

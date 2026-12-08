@@ -10,18 +10,57 @@ requireRole('admin');
 const USERS_PER_PAGE = 20;
 
 $page = max(1, (int) ($_GET['page'] ?? 1));
+// Verification filter from the dropdown. Only these two values are accepted.
+$filter = (string) ($_GET['verification'] ?? '');
+if (!in_array($filter, ['verified', 'unverified'], true)) {
+    $filter = '';
+}
+
+// Fixed text only (never user input), so it is safe to add to the SQL.
+// Only students need email verification, so the filter looks at students only.
+$where = '';
+if ($filter === 'verified') {
+    $where = " WHERE role_user = 'student' AND email_verified_at IS NOT NULL";
+} elseif ($filter === 'unverified') {
+    $where = " WHERE role_user = 'student' AND email_verified_at IS NULL";
+}
+
+$filteredTotal = 0;
+$verifiedCount = 0;
+$unverifiedCount = 0;
 $users = [];
 $total = 0;
 $errorMessage = '';
 
 try {
     $total = (int) $pdo->query('SELECT COUNT(*) FROM public."User"')->fetchColumn();
-    $pages = max(1, (int) ceil($total / USERS_PER_PAGE));
-    $page = min($page, $pages);
+    // One query gives every number we need: all users, verified students, unverified students
+    $countSql = <<<'SQL'
+    SELECT
+        COUNT(*) AS total,
+        COUNT(*) FILTER (WHERE role_user = 'student' AND email_verified_at IS NOT NULL) AS verified,
+        COUNT(*) FILTER (WHERE role_user = 'student' AND email_verified_at IS NULL) AS unverified
+    FROM public."User"
+SQL;
+    $counts = $pdo->query($countSql)->fetch();
+    $total = (int) ($counts['total'] ?? 0);
+    $verifiedCount = (int) ($counts['verified'] ?? 0);
+    $unverifiedCount = (int) ($counts['unverified'] ?? 0);
+
+    // The number of rows for the chosen filter
+    if ($filter === 'verified') {
+        $filteredTotal = $verifiedCount;
+    } elseif ($filter === 'unverified') {
+        $filteredTotal = $unverifiedCount;
+    } else {
+        $filteredTotal = $total;
+    }
+
+    $pages = max(1, (int) ceil($filteredTotal / USERS_PER_PAGE));
 
     $stmt = $pdo->prepare('
         SELECT id_user, name_user, id_nim, email_kampus, role_user, email_verified_at, created_at
-        FROM public."User"
+        FROM public."User"' . $where . '
         ORDER BY id_user ASC
         LIMIT :limit OFFSET :offset
     ');
@@ -55,14 +94,39 @@ fiAdminNav('users');
                     <p class="fi-eyebrow mb-1">Accounts</p>
                     <h2 id="users-heading">Users</h2>
                 </div>
+                <nav class="fi-filter-track" aria-label="Filter users by verification status">
+                <a class="fi-filter-pill fi-filter-pill--all<?= $filter === '' ? ' is-active' : '' ?>"
+                href="users.php"<?= $filter === '' ? ' aria-current="true"' : '' ?>>
+                    <span>All</span>
+                    <span class="fi-pill-count"><?= number_format($total) ?></span>
+                </a>
+                <a class="fi-filter-pill fi-filter-pill--verified<?= $filter === 'verified' ? ' is-active' : '' ?>"
+                href="?verification=verified"<?= $filter === 'verified' ? ' aria-current="true"' : '' ?>>
+                    <span class="fi-pill-dot fi-pill-dot--verified" aria-hidden="true"></span>
+                    <span>Verified</span>
+                    <span class="fi-pill-count"><?= number_format($verifiedCount) ?></span>
+                </a>
+                <a class="fi-filter-pill fi-filter-pill--unverified<?= $filter === 'unverified' ? ' is-active' : '' ?>"
+                href="?verification=unverified"<?= $filter === 'unverified' ? ' aria-current="true"' : '' ?>>
+                    <span class="fi-pill-dot fi-pill-dot--unverified" aria-hidden="true"></span>
+                    <span>Not verified</span>
+                    <span class="fi-pill-count"><?= number_format($unverifiedCount) ?></span>
+                </a>
+            </nav>
             </div>
 
             <?php if ($errorMessage !== ''): ?>
                 <?php fiAlert('danger', $errorMessage); ?>
-            <?php elseif ($total === 0): ?>
-                <div class="fi-empty-boxed">
-                    <?php fiEmptyState('No users yet', 'Registered accounts will appear here.'); ?>
-                </div>
+            <?php elseif ($filteredTotal === 0): ?>
+            <div class="fi-empty-boxed">
+                <?php
+                if ($filter === '') {
+                    fiEmptyState('No users yet', 'Registered accounts will appear here.');
+                } else {
+                    fiEmptyState('No users match this filter', 'Try a different verification status.');
+                }
+                ?>
+            </div>
             <?php else: ?>
                 <div class="fi-table-panel">
                     <div class="fi-table-wrap">
@@ -100,10 +164,10 @@ fiAdminNav('users');
                         <p>Page <strong><?= $page ?></strong> of <?= $pages ?></p>
                         <div class="d-flex gap-2">
                             <?php if ($page > 1): ?>
-                                <a class="btn btn-sm btn-outline-secondary" href="?page=<?= $page - 1 ?>">Previous</a>
+                                <a class="btn btn-sm btn-outline-secondary" href="?page=<?= $page - 1 ?>&verification=<?= fiE($filter) ?>">Previous</a>
                             <?php endif; ?>
                             <?php if ($page < $pages): ?>
-                                <a class="btn btn-sm btn-outline-secondary" href="?page=<?= $page + 1 ?>">Next</a>
+                                <a class="btn btn-sm btn-outline-secondary" href="?page=<?= $page + 1 ?>&verification=<?= fiE($filter) ?>">Next</a>
                             <?php endif; ?>
                         </div>
                     </nav>
