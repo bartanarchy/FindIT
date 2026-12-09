@@ -8,25 +8,27 @@ The platform centralizes information that used to be scattered across chat group
 
 ### Students
 
-* Register with a campus email (`NIM@student.polinema.ac.id`). The 12-digit NIM must match the Student ID (it is filled in automatically from the email), the phone number must be 10 to 15 digits, and a captcha protects the form.
+* Register with a campus email (`NIM@student.polinema.ac.id`). The 12-digit NIM must match the Student ID (it is filled in automatically from the email), the phone number must be 10 to 15 digits, and a captcha protects the form. After registering, the student is signed in automatically.
 * Verify the campus email with a one-time link sent by email. Only verified students can report found items or submit claims; an unverified student is sent straight to the verification step on the profile page.
-* Sign in, sign out, and reset a forgotten password through an email link (valid for 30 minutes, single use). The new password must be different from the previous one, and the forgot-password form is protected by a captcha. Passwords can be changed only through this reset flow.
-* Browse, search, and filter the found items on the homepage.
+* Sign in, sign out, and reset a forgotten password through an email link (valid for 30 minutes, single use). The new password must be different from the previous one, and the forgot-password form is protected by a captcha.
+* Browse the found items on the homepage, 12 per page. Search while typing and filter by category; the search covers every page, not only the one on screen.
 * Open an item to see its details. The item's secret characteristic is never shown publicly.
 * Report a found item, with an optional photo. After choosing a photo it can be moved and zoomed inside a 4:3 frame (crop) before it is sent. After submitting, the student returns to the homepage with a confirmation message.
 * Claim an item by describing it (where it was lost, where it was last seen, and its specific characteristics).
 * Follow claims in **My claims**. An approved claim shows a pickup code (as a QR code) and the pickup location.
 * Receive notifications through a bell icon that updates automatically.
-* Manage a profile: upload a photo (JPG, PNG, or WebP, up to 2 MB) or choose one of 8 built-in avatars, and send the verification email.
+* Manage a profile: upload a photo (JPG, PNG, or WebP, up to 2 MB) or choose one of 8 built-in avatars, change the password (a message warns right away when the two password fields do not match, and a meter shows the password strength), and send the verification email.
 * See a short "How to use FindIT" guide (5 steps) the first time a student signs in. It appears once, and finishing or skipping it is remembered.
+* Read the About and Privacy pages (linked in the footer).
 
 ### Administrators
 
 * Dashboard with a summary of items and claims.
 * Add, edit, search, and filter item reports.
-* Review each claim and approve or reject it with a note. Approving a claim marks the item as claimed and automatically rejects the other pending claims for that item.
-* View registered users, with their role and whether their email is verified.
-* Create and restore database backups from the admin panel.
+* Review each claim and approve or reject it with a note. Approving a claim marks the item as claimed, automatically rejects the other pending claims for that item, and deletes the item's photo to save space.
+* View registered users, 20 per page, with their role and whether their email is verified. Filter them with the **All / Verified / Not verified** buttons, which also show how many users each one holds.
+* Create, download, and restore database backups from the admin panel.
+* Export the item reports and the claim history as a CSV file (opens in Excel).
 * Receive live alerts for new activity.
 * Sign in as an emergency administrator when the database is down, to reach Backup Management and restore it (see *Emergency Administrator* below).
 
@@ -37,7 +39,8 @@ The platform centralizes information that used to be scattered across chat group
 * Sensitive columns (names, emails, phone numbers, NIM, item details, claim answers, notes, notification text, and profile photos) are encrypted with AES-256-GCM. Lookups by email and NIM use blind indexes.
 * Password reset and email verification tokens are stored only as hashes, are single use, and expire.
 * Folders that must stay private (`app`, `config`, `database`, `scripts`) are blocked from direct web access with `.htaccess`, and the root `.htaccess` blocks dotfiles such as `.env` and `.git`.
-* Automatic and manual backups with restore tests, and a maintenance page when the database cannot be reached.
+* Security headers on every page (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
+* Encrypted backups copied to remote storage, with restore tests, and a maintenance page when the database cannot be reached.
 * An optional restricted database account (`database/hardening/least-privilege.sql`) that cannot delete or drop anything.
 
 ## Project Status
@@ -47,7 +50,7 @@ The platform centralizes information that used to be scattered across chat group
 ### Completed
 
 * [x] PostgreSQL database, tables, and relationships.
-* [x] Homepage with search and category filter.
+* [x] Homepage with live search, category filter, and pagination (searching happens on the server, so it covers all pages).
 * [x] Item detail page.
 * [x] Registration, login, logout, and session management with password hashing.
 * [x] Campus email and NIM validation, and registration captcha.
@@ -59,12 +62,16 @@ The platform centralizes information that used to be scattered across chat group
 * [x] Student notifications and admin alerts.
 * [x] Student profile with photo or avatar.
 * [x] Data encryption and blind indexes.
-* [x] Backup and restore system.
+* [x] Backup and restore system, with remote copies in Supabase Storage.
+* [x] Cloud database (Supabase) and email through Brevo.
+* [x] Reusable pagination bar, used on the homepage and the admin users page.
+* [x] About and Privacy pages.
 * [x] Emergency administrator sign-in for when the database is down.
 * [x] Responsive interface.
 
 ### Planned
 
+* [ ] Pagination for the admin items page, the admin claims page, and My claims.
 * [ ] Final testing with clean demonstration data.
 
 ## Tech Stack
@@ -72,14 +79,15 @@ The platform centralizes information that used to be scattered across chat group
 | Technology | Purpose |
 | --- | --- |
 | PHP 8.1+ | Backend development |
-| PostgreSQL | Relational database |
+| PostgreSQL | Relational database (Supabase in production, Laragon locally) |
 | PDO | Database connection and prepared statements |
 | Bootstrap 5 | Responsive interface (served locally from `public/assets/vendor`) |
 | HTML5, CSS3 | Page structure and custom styling |
 | Vanilla JavaScript | Client-side interactions |
 | PHP GD | Captcha (register and forgot password) and profile photo processing |
 | OpenSSL (PHP) | AES-256-GCM encryption |
-| Mailpit or Gmail SMTP | Password reset and verification emails during development |
+| Brevo SMTP (Mailpit or Gmail locally) | Password reset and verification emails |
+| Supabase Storage | Remote copies of the encrypted backups |
 | Laragon | Local development environment |
 | Git and GitHub | Version control and team collaboration |
 
@@ -90,10 +98,12 @@ FindIT/
 ├── admin/                      Administrator pages
 │   ├── add-item.php
 │   ├── alerts-api.php
+│   ├── backup-download.php
 │   ├── backups.php
 │   ├── claim-detail.php
 │   ├── claims.php
 │   ├── edit-item.php
+│   ├── export.php
 │   ├── index.php
 │   ├── items.php
 │   └── users.php
@@ -103,23 +113,23 @@ FindIT/
 │   │   └── AuthController.php  Register, login, logout, password reset
 │   ├── helpers/                Shared tools (auth, csrf, crypto, ui, mailer,
 │   │                           verification, recovery, notifications, captcha,
-│   │                           avatar, item-photo, and others)
+│   │                           avatar, item-photo, site_info, and others)
 │   └── models/                 Admin.php, EmailVerification.php,
 │                               PasswordReset.php, User.php
 ├── config/
 │   └── config.php              Reads .env and opens the database connection
 ├── database/
 │   ├── hardening/              least-privilege.sql
-│   ├── migrations/             001 to 011 (numbered, run in order)
+│   ├── migrations/             001 to 013 (numbered, run in order)
 │   ├── schema.sql              Base tables
 │   └── seed.sql                Categories and the initial admin account
 ├── docs/
 │   └── TESTING.md              Manual testing notes
 ├── public/                     Pages and assets that visitors can reach
 │   ├── assets/                 css, js, images (logo, favicon), vendor
-│   ├── avatar.php, captcha.php, claim.php, forgot-password.php,
+│   ├── about.php, avatar.php, captcha.php, claim.php, forgot-password.php,
 │   ├── index.php, item-detail.php, login.php, logout.php, my-claims.php,
-│   ├── notifications.php, notifications-api.php, onboarding-api.php, profile.php,
+│   ├── notifications.php, notifications-api.php, onboarding-api.php, privacy.php, profile.php,
 │   ├── recovery-login.php, register.php, report-item.php,
 │   └── reset-password.php, verify-email.php
 ├── scripts/                    Command-line tools (keys, backup, restore,
@@ -146,6 +156,7 @@ The base tables are in `database/schema.sql`. Features added later live in numbe
 | `pickup_token` | Pickup codes for approved claims |
 | `user_photo` | Profile photos and chosen avatars |
 | `email_verifications` | Email verification links (hashed, expiring, single use) |
+| `backup_history`, `restore_history` | Backup and restore log. Created by the app itself; they are not part of a backup and a restore never touches them |
 
 Status values are stored as exact English text and are case-sensitive:
 
@@ -167,15 +178,17 @@ Status values are stored as exact English text and are case-sensitive:
 | `009_add_item_photo.sql` | Check that the item photo column exists |
 | `010_email_verification.sql` | Email verification (`email_verified_at` and `email_verifications`). Existing students are marked as verified |
 | `011_user_onboarding.sql` | First-time guide (`onboarding_completed_at` on `"User"`) |
+| `012_backup_history.sql` | Backup and restore history tables (optional: the app creates them on first use) |
+| `013_clear_claimed_photos.sql` | One-time clean-up: deletes the photos of items that are already `Claimed`. **Cannot be undone** |
 
-The migrations are written to be safe to run more than once. The database is not shared through Git, so **every team member runs the migrations on their own PostgreSQL**. If `003` fails with "could not create unique index", the local data contains duplicate claims from the same student for the same item. Remove the extras and run it again.
+The migrations are written to be safe to run more than once. The database is not shared through Git. **Each database (your local one, and the Supabase one used by the live site) needs the migrations run on it once.** Team members who share the Supabase database do not repeat them. If `003` fails with "could not create unique index", the local data contains duplicate claims from the same student for the same item. Remove the extras and run it again.
 
 ## Getting Started
 
 ### Requirements
 
 * Windows with Laragon (Apache) and PHP 8.1 or later
-* PostgreSQL and pgAdmin
+* PostgreSQL and pgAdmin for a local database, or a Supabase project for the shared database
 * PHP extensions: `pdo_pgsql`, `pgsql`, `gd`, `openssl`, `mbstring`
 * Git
 
@@ -190,14 +203,19 @@ cd FindIT
 
 ### 2. Create the database
 
-In pgAdmin, create an empty database named `FindIT`.
+**Local database:** in pgAdmin, create an empty database named `FindIT`.
+
+**Supabase database:** ask the team for access to the Supabase project. Run migrations there from the **SQL Editor** in the Supabase dashboard.
+
+> Warning: a `.env` that points to Supabase means every test changes the real data of the live site, including Restore and migration `013`. For daily development, use a local database.
 
 ### 3. Configure the environment
 
 Copy `.env.example` to `.env`, then fill in your values.
 
 ```text
-DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS   your local PostgreSQL settings
+DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS   your PostgreSQL settings (local, or the Supabase pooler)
+DB_SSLMODE                                    used by the backup system: `require` for Supabase, empty locally
 APP_ENC_KEY                                   encryption key (see below)
 APP_URL                                       http://localhost/FindIT/public
 MAIL_*                                        email settings (see below)
@@ -222,7 +240,7 @@ Never commit `.env`.
 
 1. `database/schema.sql`
 2. `database/seed.sql`
-3. every file in `database/migrations/`, from `001` to `011`
+3. the files in `database/migrations/`, from `001` to `012` (`013` is a one-time clean-up of claimed-item photos; skip it for a new database)
 
 **Existing database:** run only the migrations you have not run yet. Do not run `schema.sql` again.
 
@@ -249,6 +267,7 @@ A new student account must verify its email before it can report or claim items:
 Choose one option in `.env`:
 
 * **Mailpit (local, nothing is really sent):** `MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`, and leave the rest empty. Run Mailpit, then read the emails in its web page.
+* **Brevo SMTP (used by the live site):** `MAIL_HOST=smtp-relay.brevo.com`, `MAIL_PORT=587`, `MAIL_ENCRYPTION=tls`, with the SMTP login and key from the Brevo dashboard as `MAIL_USERNAME` and `MAIL_PASSWORD`, and a sender address you have verified in Brevo as `MAIL_FROM_ADDRESS`.
 * **Gmail SMTP:** `MAIL_HOST=smtp.gmail.com`, `MAIL_PORT=587`, `MAIL_ENCRYPTION=tls`, your Gmail address as `MAIL_USERNAME` and `MAIL_FROM_ADDRESS`, and a Google App Password as `MAIL_PASSWORD`.
 
 The reset and verification links point to `APP_URL`, so they only open on the computer that runs the server.
@@ -270,7 +289,13 @@ The backup system is controlled from the admin panel (**Backups**) and from the 
 | `php scripts/restore-drill.php` | Full rehearsal on the test database only |
 | `scripts/windows/install-scheduler.ps1` | Schedules daily backups in Windows Task Scheduler |
 
-Backups are encrypted with `APP_ENC_KEY`, so keep that key safe. Restoring from the website can be switched off with `RESTORE_WEB_ENABLED=false`.
+Backups are encrypted with `APP_ENC_KEY`, so keep that key safe. How it works:
+
+* **Engine:** `BACKUP_ENGINE=auto` uses `pg_dump` when it is installed and otherwise a pure PHP engine (`app/backup/PhpDump.php`). The PHP engine is what makes backups possible on managed databases such as Supabase and on shared hosting, where `pg_dump` is not available.
+* **Remote copy:** `REMOTE_DRIVER` can be `none`, `folder`, `sftp`, or `supabase`. With `supabase`, every backup is copied to the Storage bucket named in `SUPABASE_BUCKET` (using `SUPABASE_SERVICE_KEY`) and verified, then the local copy is removed unless `BACKUP_KEEP_LOCAL=true`.
+* **History:** backups and restores are logged in the database (`backup_history`, `restore_history`), not in files, and a restore never rolls this history back.
+* **Limits:** `BACKUP_MIN_INTERVAL_HOURS` (default 12) stops backups from being created too often.
+* **Admin panel:** **Backups** can create a backup, download a backup file from remote storage to your computer, and restore. Restoring from the website can be switched off with `RESTORE_WEB_ENABLED=false`, and `RESTORE_TEST_DB` names the throw-away database used for restore tests.
 
 ## Emergency Administrator
 
@@ -294,6 +319,9 @@ It asks for an email and a password (at least 12 characters) and writes `ADMIN_R
 * Every form that changes data must send and verify a CSRF token.
 * Pages for signed-in users start with `requireRole('student')` or `requireRole('admin')`.
 * Pages where a student reports or claims an item also call `requireVerifiedStudent($pdo)` right after `requireRole('student')`.
+* Long lists are paginated. Use `fiPager()` (see `admin/users.php`) and give the query a stable `ORDER BY` that ends with a unique column.
+* Encrypted columns cannot be searched with SQL. Filter by plain columns (category, status) in SQL, then decrypt and search in PHP, as `public/index.php` does.
+* File names are case-sensitive on Linux hosting: the name in a `require` must match the file exactly.
 * Keep existing table and column names unless the whole team agrees on a change.
 * Put every schema change in a new numbered file in `database/migrations/`.
 * Do not commit `.env`, backups, or uploaded files.
@@ -305,7 +333,7 @@ It asks for an email and a password (at least 12 characters) and writes `ADMIN_R
 3. Test your change in the browser, as a student, as an administrator, and signed out.
 4. Commit with clear messages that start with a type: `feat:`, `fix:`, `style:`, `refactor:`, `docs:`, or `chore:`.
 5. Pull again, then push.
-6. Tell the team before changing the database structure, because everyone has to run the new migration.
+6. Tell the team before changing the database structure, because the new migration has to be run on every database that is in use.
 
 Suggested branch names:
 
