@@ -19,12 +19,53 @@ function escapeItemHtml(?string $value): string
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
 }
 
+// How many rows fit on one page.
+const ITEMS_PER_PAGE = 10;
+
+// Values from the filter form, taken from the URL: ?q=bag&category=Bags&status=Found&page=2
+$searchTerm = trim((string) ($_GET['q'] ?? ''));
+$categoryFilter = trim((string) ($_GET['category'] ?? ''));
+$statusFilter = trim((string) ($_GET['status'] ?? ''));
+$page = max(1, (int) ($_GET['page'] ?? 1));
+
 $items = [];
 $categories = [];
+$statuses = [];
+$totalItems = 0;
+$matchedTotal = 0;
+$pages = 1;
 $errorMessage = '';
 
 try {
-    // load item reports with their category and reporter names.
+    // 1) One query gives the dropdown options AND the total number of reports.
+    //    It counts how many items each category/status pair has.
+    $summaryRows = $pdo->query('
+        SELECT c.name_category, i.status_barang, COUNT(*) AS item_count
+        FROM public.item AS i
+        LEFT JOIN public.category AS c
+            ON i.id_kategori = c.id_category
+        GROUP BY c.name_category, i.status_barang
+    ')->fetchAll();
+
+    foreach ($summaryRows as $row) {
+        $totalItems += (int) $row['item_count'];
+
+        $categoryName = trim((string) ($row['name_category'] ?? ''));
+        $statusName = trim((string) ($row['status_barang'] ?? ''));
+
+        if ($categoryName !== '') {
+            $categories[$categoryName] = $categoryName;
+        }
+        if ($statusName !== '') {
+            $statuses[$statusName] = $statusName;
+        }
+    }
+
+    natcasesort($categories);
+    natcasesort($statuses);
+
+    // 2) The item reports. Category and status are not encrypted, so the database filters them.
+    //    "WHERE 1 = 1" is always true; it lets every filter below start with AND.
     $sql = '
         SELECT
             i.kode_laporan,
@@ -39,47 +80,60 @@ try {
             ON i.id_kategori = c.id_category
         LEFT JOIN public."User" AS u
             ON i.id_user_pelapor = u.id_user
-        ORDER BY i.created_at DESC
-    ';
+        WHERE 1 = 1';
+    $params = [];
 
-    $stmt = $pdo->query($sql);
-    $items = Crypto::decryptRows($stmt->fetchAll());
-    // Prepare item photos for browser display.
-    unset($item);
-    // build the category filter from categories actually in use.
-    foreach ($items as $item) {
-        $categoryName = $item['name_category'] ?? '';
-
-        if ($categoryName !== '') {
-            $categories[$categoryName] = $categoryName;
-        }
+    if ($categoryFilter !== '') {
+        $sql .= ' AND c.name_category = :category';
+        $params['category'] = $categoryFilter;
     }
 
-    natcasesort($categories);
+    if ($statusFilter !== '') {
+        $sql .= ' AND i.status_barang = :status';
+        $params['status'] = $statusFilter;
+    }
+
+    // The second ORDER BY value keeps the order stable when two reports share a time.
+    $sql .= ' ORDER BY i.created_at DESC, i.kode_laporan DESC';
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+
+    // Item names, locations and reporter names are stored encrypted.
+    $items = Crypto::decryptRows($stmt->fetchAll());
+
+    // 3) Search. Encrypted text cannot be searched by SQL, so it is searched here in PHP.
+    if ($searchTerm !== '') {
+        $needle = mb_strtolower($searchTerm);
+        $items = array_values(array_filter($items, static function (array $row) use ($needle): bool {
+            $text = mb_strtolower(implode(' ', [
+                (string) $row['kode_laporan'],
+                (string) ($row['nama_barang'] ?? ''),
+                (string) ($row['name_category'] ?? ''),
+                (string) ($row['detail_lokasi'] ?? ''),
+                (string) ($row['name_user'] ?? ''),
+                (string) ($row['status_barang'] ?? ''),
+                (string) ($row['tanggal_ditemukan'] ?? ''),
+            ]));
+            return str_contains($text, $needle);
+        }));
+    }
+
+    // 4) Pagination: count the matches, then keep only the rows of this page.
+    $matchedTotal = count($items);
+    $pages = max(1, (int) ceil($matchedTotal / ITEMS_PER_PAGE));
+    $page = min($page, $pages);
+    $items = array_slice($items, ($page - 1) * ITEMS_PER_PAGE, ITEMS_PER_PAGE);
 } catch (PDOException $e) {
     // keep technical database details in the server log.
     error_log('Manage Items error: ' . $e->getMessage());
     $errorMessage = 'Unable to load item reports. Please try again later.';
 }
-
-$totalItems = count($items);
 ?>
 <?php
 
 require_once dirname(__DIR__) . '/app/helpers/ui.php';
 
-// Collect the statuses that exist so the status filter only shows useful options.
-$statuses = [];
-
-foreach ($items as $row) {
-    $rowStatus = trim((string) ($row['status_barang'] ?? ''));
-
-    if ($rowStatus !== '') {
-        $statuses[$rowStatus] = $rowStatus;
-    }
-}
-
-natcasesort($statuses);
 
 fiHead('Manage items | FindIT Admin', '../public/assets');
 fiAdminNav('items');
@@ -131,47 +185,58 @@ fiAdminNav('items');
 
                 <?php else: ?>
 
-                    <div class="fi-toolbar">
+                    <form method="GET" action="items.php" class="fi-toolbar fi-toolbar--standalone" data-live-results="items-results">
                         <div class="fi-toolbar-field">
-                            <label for="item-search">Search items</label>
+                            <label for="item-q">Search items</label>
                             <input
                                 type="search"
                                 class="form-control"
-                                id="item-search"
+                                id="item-q"
+                                name="q"
+                                value="<?= fiE($searchTerm) ?>"
                                 placeholder="Name, location, reporter or ID..."
                                 autocomplete="off">
                         </div>
 
                         <div class="fi-toolbar-field">
-                            <label for="category-filter">Category</label>
-                            <select class="form-select" id="category-filter">
+                            <label for="item-cat">Category</label>
+                            <select class="form-select" id="item-cat" name="category">
                                 <option value="">All categories</option>
                                 <?php foreach ($categories as $category): ?>
-                                    <option value="<?= fiE($category) ?>"><?= fiE($category) ?></option>
+                                    <option value="<?= fiE($category) ?>"<?= $category === $categoryFilter ? ' selected' : '' ?>><?= fiE($category) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
 
                         <div class="fi-toolbar-field">
-                            <label for="status-filter">Status</label>
-                            <select class="form-select" id="status-filter">
+                            <label for="item-status">Status</label>
+                            <select class="form-select" id="item-status" name="status">
                                 <option value="">All statuses</option>
                                 <?php foreach ($statuses as $statusOption): ?>
-                                    <option value="<?= fiE($statusOption) ?>"><?= fiE($statusOption) ?></option>
+                                    <option value="<?= fiE($statusOption) ?>"<?= $statusOption === $statusFilter ? ' selected' : '' ?>><?= fiE($statusOption) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                    </div>
 
-                    <div class="fi-results-bar" aria-live="polite">
-                        <p>
-                            Showing <strong id="visible-count"><?= $totalItems ?></strong>
-                            of <?= number_format($totalItems) ?> reports
-                        </p>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="reset-filters">
-                            Reset filters
-                        </button>
-                    </div>
+                        <div class="fi-toolbar-field d-flex align-items-end gap-2">
+                            <button type="submit" class="btn btn-primary flex-fill">Search</button>
+                            <a href="items.php" class="btn btn-outline-secondary flex-fill">Reset</a>
+                        </div>
+                    </form>
+
+                    <div id="items-results">
+                    <?php if ($matchedTotal === 0): ?>
+                        <div class="fi-empty-boxed">
+                            <?php
+                            fiEmptyState(
+                                'No matching items',
+                                'Try another search term or reset the filters.',
+                                '',
+                                '?'
+                            );
+                            ?>
+                        </div>
+                    <?php else: ?>
 
                     <div class="fi-table-panel">
                         <div class="fi-table-wrap">
@@ -198,15 +263,6 @@ fiAdminNav('items');
                                         $reporter = (string) ($item['name_user'] ?? '');
                                         $status = (string) ($item['status_barang'] ?? '');
                                         $dateFound = (string) ($item['tanggal_ditemukan'] ?? '');
-                                        $searchText = strtolower(implode(' ', [
-                                            $reportId,
-                                            $itemName,
-                                            $categoryName,
-                                            $location,
-                                            $reporter,
-                                            $status,
-                                            $dateFound,
-                                        ]));
                                         ?>
                                         <tr
                                             data-search="<?= fiE($searchText) ?>"
@@ -245,23 +301,15 @@ fiAdminNav('items');
                                         </tr>
                                     <?php endforeach; ?>
 
-                                    <tr id="no-filter-results" hidden>
-                                        <td colspan="8" data-label="">
-                                            <?php
-                                            fiEmptyState(
-                                                'No matching items',
-                                                'Try another search term or reset the filters.',
-                                                '',
-                                                '?'
-                                            );
-                                            ?>
-                                        </td>
-                                    </tr>
                                 </tbody>
                             </table>
                         </div>
                     </div>
 
+                    <?php fiPager($page, $pages, $matchedTotal, ITEMS_PER_PAGE, 'reports', ['q' => $searchTerm, 'category' => $categoryFilter, 'status' => $statusFilter]); ?>
+                    <?php endif; ?>
+                    </div>
+                    
                 <?php endif; ?>
 
             <?php endif; ?>
@@ -272,65 +320,6 @@ fiAdminNav('items');
 
 <?php fiFooter('Built for the IT student community.'); ?>
 <?php fiScripts('../public/assets'); ?>
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const searchInput = document.getElementById('item-search');
-        const categoryFilter = document.getElementById('category-filter');
-        const statusFilter = document.getElementById('status-filter');
-        const resetButton = document.getElementById('reset-filters');
-        const visibleCount = document.getElementById('visible-count');
-        const noResultsRow = document.getElementById('no-filter-results');
-        const itemRows = Array.from(
-            document.querySelectorAll('#items-table-body tr[data-search]')
-        );
-
-        if (!searchInput || !categoryFilter || !statusFilter || !visibleCount) {
-            return;
-        }
-
-        function filterItems() {
-            const searchTerm = searchInput.value.trim().toLowerCase();
-            const selectedCategory = categoryFilter.value.toLowerCase();
-            const selectedStatus = statusFilter.value.toLowerCase();
-            let visibleItems = 0;
-
-            itemRows.forEach(function(row) {
-                const searchableText = row.dataset.search || '';
-                const category = (row.dataset.category || '').toLowerCase();
-                const status = (row.dataset.status || '').toLowerCase();
-
-                const matchesSearch = searchableText.includes(searchTerm);
-                const matchesCategory = selectedCategory === '' || category === selectedCategory;
-                const matchesStatus = selectedStatus === '' || status === selectedStatus;
-                const shouldShow = matchesSearch && matchesCategory && matchesStatus;
-
-                row.hidden = !shouldShow;
-
-                if (shouldShow) {
-                    visibleItems++;
-                }
-            });
-
-            visibleCount.textContent = visibleItems;
-
-            if (noResultsRow) {
-                noResultsRow.hidden = visibleItems !== 0;
-            }
-        }
-
-        searchInput.addEventListener('input', filterItems);
-        categoryFilter.addEventListener('change', filterItems);
-        statusFilter.addEventListener('change', filterItems);
-
-        resetButton.addEventListener('click', function() {
-            searchInput.value = '';
-            categoryFilter.value = '';
-            statusFilter.value = '';
-            filterItems();
-            searchInput.focus();
-        });
-    });
-</script>
 </body>
 
 </html>

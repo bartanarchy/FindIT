@@ -265,6 +265,92 @@
         });
     }
 
+
+        /* 6c. Live results for any filter form: <form data-live-results="results-id">.
+       While the person types (or changes a dropdown), the server is asked for the new results
+       and only the element with that id is replaced. Without JavaScript the form still works
+       with its normal Search button. */
+    function initLiveResults() {
+        document.querySelectorAll('form[data-live-results]').forEach(function (form) {
+            var results = document.getElementById(form.getAttribute('data-live-results'));
+
+            if (!results || !window.fetch || !window.DOMParser || !window.URLSearchParams) {
+                return;
+            }
+
+            var timer = null;
+            var controller = null;
+
+            function load() {
+                // Build ?q=...&category=... from every field of the form, leaving out empty values.
+                var params = new URLSearchParams();
+                new FormData(form).forEach(function (value, key) {
+                    value = String(value).trim();
+                    if (value !== '') {
+                        params.set(key, value);
+                    }
+                });
+                var query = params.toString();
+                var url = (form.getAttribute('action') || window.location.pathname) + (query ? '?' + query : '');
+
+                // Cancel the request that is still running, only the newest one matters.
+                if (controller) {
+                    controller.abort();
+                }
+                controller = new AbortController();
+                results.style.opacity = '0.5';
+
+                fetch(url, { signal: controller.signal, credentials: 'same-origin' })
+                    .then(function (response) {
+                        return response.text();
+                    })
+                    .then(function (html) {
+                        // Take only the results part of the page that came back.
+                        var doc = new DOMParser().parseFromString(html, 'text/html');
+                        var fresh = doc.getElementById(results.id);
+
+                        if (fresh) {
+                            results.innerHTML = fresh.innerHTML;
+                        }
+                        results.style.opacity = '';
+
+                        // Keep the address bar in sync, so a refresh keeps the same filters.
+                        history.replaceState(null, '', url);
+                    })
+                    .catch(function (error) {
+                        if (error.name === 'AbortError') {
+                            return;
+                        }
+                        // Something went wrong: fall back to a normal page load.
+                        form.submit();
+                    });
+            }
+
+            // Typing: wait until the person stops for a moment.
+            form.addEventListener('input', function (event) {
+                if (event.target.tagName !== 'SELECT') {
+                    clearTimeout(timer);
+                    timer = setTimeout(load, 350);
+                }
+            });
+
+            // Dropdowns: search right away.
+            form.addEventListener('change', function (event) {
+                if (event.target.tagName === 'SELECT') {
+                    clearTimeout(timer);
+                    load();
+                }
+            });
+
+            // Enter or the Search button: same live loading, without leaving the page.
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                clearTimeout(timer);
+                load();
+            });
+        });
+    }
+
     /* 3. Show or hide a password. */
     function initPasswordToggles() {
         document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
@@ -430,6 +516,7 @@
         initCopyButtons();
         initHomeFilter();
         initHomeLiveSearch();
+        initLiveResults();
     });
 })();
 
