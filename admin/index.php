@@ -66,7 +66,7 @@ fiAdminNav('dashboard');
         <?php
         fiPageHeader(
             'Campus lost & found / Admin',
-            'Admin<br><span>dashboard.</span>',
+            'Admin<br><span>Dashboard.</span>',
             'Welcome back, ' . ($admin['name'] ?? 'Administrator')
             . '. Manage reported items and review student claims.'
         );

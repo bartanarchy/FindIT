@@ -188,6 +188,83 @@
         });
     }
 
+    /* 6b. Homepage live search: ask the server while the person types, then swap only the results. */
+    function initHomeLiveSearch() {
+        var input = document.getElementById('home-q');
+        var category = document.getElementById('home-cat');
+        var results = document.getElementById('home-results');
+
+        if (!input || !results || !input.form || !window.fetch || !window.DOMParser) {
+            return;
+        }
+
+        var form = input.form;
+        var timer = null;
+        var controller = null;
+
+        function load() {
+            // Build ?q=...&category=... from the form, leaving out empty values.
+            var params = new URLSearchParams();
+            if (input.value.trim() !== '') {
+                params.set('q', input.value.trim());
+            }
+            if (category && category.value !== '') {
+                params.set('category', category.value);
+            }
+            var query = params.toString();
+            var url = form.getAttribute('action') + (query ? '?' + query : '');
+
+            // Cancel the request that is still running, only the newest one matters.
+            if (controller) {
+                controller.abort();
+            }
+            controller = new AbortController();
+            results.style.opacity = '0.5';
+
+            fetch(url, { signal: controller.signal, credentials: 'same-origin' })
+                .then(function (response) {
+                    return response.text();
+                })
+                .then(function (html) {
+                    // Take only the results part of the page that came back.
+                    var doc = new DOMParser().parseFromString(html, 'text/html');
+                    var fresh = doc.getElementById('home-results');
+
+                    if (fresh) {
+                        results.innerHTML = fresh.innerHTML;
+                    }
+                    results.style.opacity = '';
+
+                    // Keep the address bar in sync, so a refresh keeps the same search.
+                    history.replaceState(null, '', url);
+                })
+                .catch(function (error) {
+                    if (error.name === 'AbortError') {
+                        return;
+                    }
+                    // Something went wrong: fall back to a normal page load.
+                    form.submit();
+                });
+        }
+
+        // Wait until the person stops typing for a moment, then search.
+        input.addEventListener('input', function () {
+            clearTimeout(timer);
+            timer = setTimeout(load, 350);
+        });
+
+        if (category) {
+            category.addEventListener('change', load);
+        }
+
+        // Enter or the Search button: use the same live loading, without leaving the page.
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            clearTimeout(timer);
+            load();
+        });
+    }
+
     /* 3. Show or hide a password. */
     function initPasswordToggles() {
         document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
@@ -352,6 +429,7 @@
         initAutoHide();
         initCopyButtons();
         initHomeFilter();
+        initHomeLiveSearch();
     });
 })();
 
