@@ -1386,20 +1386,30 @@
         { label: 'Strong', hint: 'Strong password.' }
     ];
 
-    function rate(value) {
+    function evaluate(value) {
+        var checks = {
+            length: value.length >= 8,
+            lower: /[a-z]/.test(value),
+            upper: /[A-Z]/.test(value),
+            number: /\d/.test(value),
+            symbol: /[^A-Za-z0-9]/.test(value)
+        };
+
         if (!value) {
-            return 0;
+            return { level: 0, checks: checks };
         }
-        if (value.length < 8) {
-            return 1;
+        if (!checks.length) {
+            return { level: 1, checks: checks };
         }
+
         var points = 0;
         if (value.length >= 12) { points++; }
-        if (/[a-z]/.test(value) && /[A-Z]/.test(value)) { points++; }
-        if (/\d/.test(value)) { points++; }
-        if (/[^A-Za-z0-9]/.test(value)) { points++; }
+        if (checks.lower && checks.upper) { points++; }
+        if (checks.number) { points++; }
+        if (checks.symbol) { points++; }
+
         // 8+ characters starts at Weak; each extra point raises the level (3 points = Strong).
-        return Math.min(4, 1 + points);
+        return { level: Math.min(4, 1 + points), checks: checks };
     }
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -1407,15 +1417,21 @@
             var input = document.querySelector(box.getAttribute('data-strength'));
             var label = box.querySelector('[data-strength-label]');
             var hint = box.querySelector('[data-strength-hint]');
+            var reqs = box.querySelectorAll('[data-strength-req]');
             if (!input) {
                 return;
             }
 
             function update() {
-                var level = rate(input.value);
+                var result = evaluate(input.value);
+                var level = result.level;
                 box.setAttribute('data-level', String(level));
                 if (label) { label.textContent = LEVELS[level].label; }
                 if (hint) { hint.textContent = LEVELS[level].hint; }
+                reqs.forEach(function (item) {
+                    var key = item.getAttribute('data-strength-req');
+                    item.classList.toggle('is-met', !!result.checks[key]);
+                });
             }
 
             input.addEventListener('input', update);

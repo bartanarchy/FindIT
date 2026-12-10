@@ -3452,6 +3452,50 @@ a.fi-profile-stat:hover {
     font-size: 0.8rem;
 }
 
+.fi-strength-reqs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 6px 12px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fi-strength-req {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--fi-muted);
+    font-size: 0.79rem;
+    line-height: 1.35;
+    transition: color var(--fi-transition);
+}
+
+.fi-strength-req::before {
+    content: "";
+    flex: 0 0 14px;
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid var(--fi-border-strong);
+    border-radius: 50%;
+    background: var(--fi-surface);
+    transition: background-color var(--fi-transition), border-color var(--fi-transition);
+}
+
+.fi-strength-req.is-met {
+    color: var(--fi-success-ink);
+    font-weight: 500;
+}
+
+.fi-strength-req.is-met::before {
+    border-color: #4F7A3A;
+    background-color: #4F7A3A;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='2.5 6.2 5 8.7 9.5 3.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 10px 10px;
+}
+
 /* Photo crop dialog (reuses the dimmed full-screen layer of the lightbox) */
 .fi-crop-card {
     position: relative;

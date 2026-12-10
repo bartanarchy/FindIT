@@ -186,6 +186,7 @@ fiPublicNav(null, 'register');
                             minlength="8"
                             autocomplete="new-password"
                             placeholder="At least 8 characters"
+                            aria-describedby="passwordStrength"
                             required>
                         <button
                             type="button"
@@ -215,6 +216,28 @@ fiPublicNav(null, 'register');
                             data-toggle-password="#confirm_password"
                             aria-label="Show or hide confirm password">Show</button>
                         <div class="invalid-feedback">The passwords do not match.</div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="fi-strength" id="passwordStrength" data-strength="#password" data-level="0">
+                        <div class="fi-strength-head">
+                            <span>Password strength</span>
+                            <span class="fi-strength-label" data-strength-label aria-live="polite">Not entered</span>
+                        </div>
+                        <div class="fi-strength-bars" aria-hidden="true">
+                            <span class="fi-strength-bar"></span>
+                            <span class="fi-strength-bar"></span>
+                            <span class="fi-strength-bar"></span>
+                            <span class="fi-strength-bar"></span>
+                        </div>
+                        <ul class="fi-strength-reqs" aria-label="Password strength criteria">
+                            <li class="fi-strength-req" data-strength-req="length">At least 8 characters</li>
+                            <li class="fi-strength-req" data-strength-req="lower">Lowercase letter (a&ndash;z)</li>
+                            <li class="fi-strength-req" data-strength-req="upper">Uppercase letter (A&ndash;Z)</li>
+                            <li class="fi-strength-req" data-strength-req="number">Number (0&ndash;9)</li>
+                            <li class="fi-strength-req" data-strength-req="symbol">Symbol (e.g. !@#)</li>
+                        </ul>
                     </div>
                 </div>
             </div>
