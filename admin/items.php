@@ -185,7 +185,7 @@ fiAdminNav('items');
 
                 <?php else: ?>
 
-                    <form method="GET" action="items.php" class="fi-toolbar fi-toolbar--standalone" data-live-results="items-results">
+                    <form method="GET" action="items.php" class="fi-toolbar fi-toolbar--standalone">
                         <div class="fi-toolbar-field">
                             <label for="item-q">Search items</label>
                             <input
@@ -200,7 +200,7 @@ fiAdminNav('items');
 
                         <div class="fi-toolbar-field">
                             <label for="item-cat">Category</label>
-                            <select class="form-select" id="item-cat" name="category">
+                            <select class="form-select" id="item-cat" name="category" onchange="this.form.submit()">
                                 <option value="">All categories</option>
                                 <?php foreach ($categories as $category): ?>
                                     <option value="<?= fiE($category) ?>"<?= $category === $categoryFilter ? ' selected' : '' ?>><?= fiE($category) ?></option>
@@ -210,7 +210,7 @@ fiAdminNav('items');
 
                         <div class="fi-toolbar-field">
                             <label for="item-status">Status</label>
-                            <select class="form-select" id="item-status" name="status">
+                            <select class="form-select" id="item-status" name="status" onchange="this.form.submit()">
                                 <option value="">All statuses</option>
                                 <?php foreach ($statuses as $statusOption): ?>
                                     <option value="<?= fiE($statusOption) ?>"<?= $statusOption === $statusFilter ? ' selected' : '' ?>><?= fiE($statusOption) ?></option>
@@ -264,10 +264,7 @@ fiAdminNav('items');
                                         $status = (string) ($item['status_barang'] ?? '');
                                         $dateFound = (string) ($item['tanggal_ditemukan'] ?? '');
                                         ?>
-                                        <tr
-                                            data-search="<?= fiE($searchText) ?>"
-                                            data-category="<?= fiE($categoryName) ?>"
-                                            data-status="<?= fiE($status) ?>">
+                                        <tr>
                                             <td data-label="Report">
                                                 <span class="fi-code">#<?= (int) $item['kode_laporan'] ?></span>
                                             </td>

@@ -164,7 +164,7 @@ fiAdminNav('claims');
 
             <?php else: ?>
 
-                <form method="GET" action="claims.php" class="fi-toolbar fi-toolbar--standalone" data-live-results="claims-results">
+                <form method="GET" action="claims.php" class="fi-toolbar fi-toolbar--standalone">
                     <div class="fi-toolbar-field">
                         <label for="claim-q">Search claims</label>
                         <input
@@ -179,7 +179,7 @@ fiAdminNav('claims');
 
                     <div class="fi-toolbar-field">
                         <label for="claim-status">Claim status</label>
-                        <select class="form-select" id="claim-status" name="status">
+                        <select class="form-select" id="claim-status" name="status" onchange="this.form.submit()">
                             <option value="">All statuses</option>
                             <?php foreach ($claimStatuses as $statusOption): ?>
                                 <option value="<?= fiE($statusOption) ?>"<?= $statusOption === $statusFilter ? ' selected' : '' ?>><?= fiE($statusOption) ?></option>
