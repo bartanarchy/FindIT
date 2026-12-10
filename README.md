@@ -71,7 +71,6 @@ The platform centralizes information that used to be scattered across chat group
 
 ### Planned
 
-* [ ] Pagination for the admin items page, the admin claims page, and My claims.
 * [ ] Final testing with clean demonstration data.
 
 ## Tech Stack
